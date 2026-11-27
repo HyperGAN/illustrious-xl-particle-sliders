@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "illustrious-xl-particle-sliders"
+version = "0.1.0"
+description = "CUDA image sliders for OnomaAI Illustrious-XL v2.0 Stable"
+requires-python = ">=3.11"
+dependencies = [
+  "anima-particle-sliders==0.5.0",
+  "particle-sliders-core==0.14.3",
+  "particlegan==0.10.1", "torch>=2.9", "diffusers==0.38.0", "transformers==4.57.6",
+  "accelerate>=1.12,<2", "huggingface-hub>=0.34,<1", "Pillow", "safetensors",
+]
+[project.scripts]
+illustrious-xl-particle-sliders = "illustrious_sliders.cli:main"
+
+[tool.setuptools.package-data]
+illustrious_sliders = ["config-hashes.json"]

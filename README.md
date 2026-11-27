@@ -1,0 +1,24 @@
+# Illustrious-XL Particle Sliders
+
+Train and render a routed attention adapter for OnomaAI’s Illustrious-XL v2.0 Stable. The SDXL bridge uses both CLIP encoders, pooled text, size conditioning and native Euler intervals. A BF16 U-Net applies the adapter to the conditional prediction at each step. The negative branch runs at strength zero. The VAE decodes in FP32. [Publisher checkpoint](https://huggingface.co/OnomaAIResearch/Illustrious-XL-v2.0/tree/69459c1fe6f46db41ab31e6114f05acc0e06bcaa)
+
+## Run
+
+Use Python 3.11+ with a CUDA-enabled PyTorch installation and a BF16-capable GPU. The measured 768 px training run peaked at 12,278 MiB on an RTX A6000. The two wheels in `vendor/` provide the exact shared engine and routed adapter used in the proof. [Resource measurements](MEMORY.md)
+
+```sh
+python -m pip install --find-links ./vendor .
+illustrious-xl-particle-sliders download ./models/illustrious
+illustrious-xl-particle-sliders train ./models/illustrious 'an adult navigator in a blue jacket on a ship deck' ./trial --treatment 'an adult pirate captain in a tricorn and red coat on a ship deck' --updates 1
+illustrious-xl-particle-sliders render ./models/illustrious 'an adult navigator in a blue jacket on a ship deck' result.png --adapter ./trial/RAW1.safetensors --strength 1
+```
+
+Training captures two frozen epsilon targets along the plain prompt’s trajectory. It fits rank-eight routed branches on the 80 attention projections in the middle U-Net block with ParticleGAN 0.10.1 stock EMPF, batch two and one critic regularizer call per update. The output directory must be new. It contains teacher fields, an initialization receipt, full game states, a RAW adapter, a prompt and schedule manifest, and matched images. Use the same seed, size and step count for replay. Defaults are seed 31, 768 px, 20 steps and CFG 5.
+
+Rendering accepts `--step-gains` as a JSON array with one multiplier per Euler interval. The PNG records the native sigmas and resolved strengths. Omit the adapter for the baseline.
+
+## Response proof
+
+Zero-output initialization reproduced both frozen baseline fields exactly. After one update, the maximum absolute epsilon change was 0.0234375 at interval index 5 and 0.037109375 at index 15. A fresh process loaded the RAW and reproduced both OFF and ON PNGs byte for byte.
+
+The two held-out subjects kept their original outfits under constant, early and late strength. Pirate-captain effect training and the unattended `--vibe` flow remain open. [Measured proof and samples](evidence/README.md)

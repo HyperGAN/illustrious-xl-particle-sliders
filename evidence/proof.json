@@ -1,0 +1,609 @@
+{
+  "publisher": "OnomaAIResearch/Illustrious-XL-v2.0",
+  "manifest": {
+    "model": {
+      "checkpoint": "OnomaAIResearch/Illustrious-XL-v2.0",
+      "revision": "69459c1fe6f46db41ab31e6114f05acc0e06bcaa",
+      "sha256": "c2a1a3eaa13d4c107dc7e00c3fe830cab427aa026362740ea094745b3422a331",
+      "config_revision": "462165984030d82259a11f4367a4eed129e94a7b",
+      "targets": "unet.mid_block.attentions.0",
+      "unet_dtype": "bfloat16",
+      "clip_dtype": "float16",
+      "vae_dtype": "float32"
+    },
+    "plain": "anime illustration, one adult navigator wearing a blue jacket, standing on a ship deck, open sea, daylight",
+    "treatment": "anime illustration, one adult pirate captain wearing a tricorn hat and a red captain coat, standing on a ship deck, open sea, daylight",
+    "seed": 67,
+    "schedule": {
+      "seed": 67,
+      "prompt": "anime illustration, one adult navigator wearing a blue jacket, standing on a ship deck, open sea, daylight",
+      "size": 768,
+      "steps": 20,
+      "guidance": 5.0,
+      "sigmas": [
+        11.028335571289062,
+        8.390686988830566,
+        6.506400108337402,
+        5.134433269500732,
+        4.116698265075684,
+        3.3477649688720703,
+        2.756196975708008,
+        2.2928547859191895,
+        1.9234442710876465,
+        1.6236929893493652,
+        1.376179575920105,
+        1.1682164669036865,
+        0.9904093742370605,
+        0.8356532454490662,
+        0.6983985900878906,
+        0.574050784111023,
+        0.4583331346511841,
+        0.3461872935295105,
+        0.22814728319644928,
+        0.04131447896361351,
+        0.0
+      ],
+      "step_gains": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "strengths": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "positions": [
+      5,
+      15
+    ],
+    "updates": 1,
+    "ema_decay": null
+  },
+  "response": {
+    "updates": 1,
+    "zero_output_equal": true,
+    "response_shape": [
+      1,
+      4,
+      96,
+      96
+    ],
+    "target_positions": [
+      5,
+      15
+    ],
+    "max_abs_ON_minus_OFF": [
+      0.0234375,
+      0.037109375
+    ],
+    "regularizer_calls": 1,
+    "targets": 80,
+    "schedule": {
+      "seed": 67,
+      "prompt": "anime illustration, one adult navigator wearing a blue jacket, standing on a ship deck, open sea, daylight",
+      "size": 768,
+      "steps": 20,
+      "guidance": 5.0,
+      "sigmas": [
+        11.028335571289062,
+        8.390686988830566,
+        6.506400108337402,
+        5.134433269500732,
+        4.116698265075684,
+        3.3477649688720703,
+        2.756196975708008,
+        2.2928547859191895,
+        1.9234442710876465,
+        1.6236929893493652,
+        1.376179575920105,
+        1.1682164669036865,
+        0.9904093742370605,
+        0.8356532454490662,
+        0.6983985900878906,
+        0.574050784111023,
+        0.4583331346511841,
+        0.3461872935295105,
+        0.22814728319644928,
+        0.04131447896361351,
+        0.0
+      ],
+      "step_gains": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "strengths": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "status": "native trainer and fresh RAW replay verified; held-out intended-effect gain zero",
+  "artifacts": {
+    "RAW1.safetensors": {
+      "file": "RAW1.safetensors",
+      "bytes": 9262456,
+      "sha256": "e29b6209b695fd5f44cae79857692eeca0d9769746e3e78ae92c57e4b56c90e1"
+    },
+    "FULL0.pt": {
+      "file": "FULL0.pt",
+      "bytes": 10527711,
+      "sha256": "dbb5ccc4b8efa6913e9372aa75bf55d67b901bc852a3aff152479dbc541c96af"
+    },
+    "FULL1.pt": {
+      "file": "FULL1.pt",
+      "bytes": 10568223,
+      "sha256": "ca190496e4cfa6afc5373d710dc0e0cd34677b8296d83aea4cdb0ba1254cc0a0"
+    },
+    "teachers.pt": {
+      "file": "teachers.pt",
+      "bytes": 1058949,
+      "sha256": "9fd159ddbdff58acea0a33bf95933fda43fb4ad8f1c6bb38c0cc42b99e9ab405"
+    },
+    "initialization.json": {
+      "file": "initialization.json",
+      "bytes": 98091,
+      "sha256": "b7fca71b5c1f1d026178b37c7e86a6f691bbf1252c23929da8814c6905bed1ae"
+    },
+    "updates.jsonl": {
+      "file": "updates.jsonl",
+      "bytes": 460,
+      "sha256": "e5a40c7dc3ed4d4eae7272453e34b3b75eb2e73180367176cccd52fc2a9bee3d"
+    }
+  },
+  "fresh_replay": {
+    "OFF": {
+      "file": "OFF.png",
+      "bytes": 916624,
+      "sha256": "23526e6d357e71e925d69acc2055beca3e63bc4e2ed4992db95e45dd11c74bbc"
+    },
+    "ON": {
+      "file": "ON.png",
+      "bytes": 886054,
+      "sha256": "f186853f91806e922a8edfcd9440fd1f69bfadbe20a543e0b83726d75d8ca7dc"
+    }
+  },
+  "earlier_FP16": {
+    "updates": 1,
+    "network_tensors_changed": [
+      "particles"
+    ],
+    "nonzero_output_projections": 0,
+    "terminal": {
+      "gpu": 1,
+      "reaped": true,
+      "returncode": 1,
+      "reason": null,
+      "peak_GPU_MiB": 12270,
+      "peak_RSS_GiB": 3.8476028442382812
+    }
+  },
+  "runs": {
+    "illustrious-replay-01": {
+      "gpu": 1,
+      "reaped": true,
+      "returncode": 0,
+      "reason": null,
+      "peak_GPU_MiB": 10740,
+      "peak_RSS_GiB": 5.512351989746094
+    },
+    "illustrious-baseline-01": {
+      "gpu": 1,
+      "reaped": true,
+      "returncode": 0,
+      "reason": null,
+      "peak_GPU_MiB": 10730,
+      "peak_RSS_GiB": 4.682003021240234
+    },
+    "illustrious-bf16-response-01": {
+      "gpu": 1,
+      "reaped": true,
+      "returncode": 0,
+      "reason": null,
+      "peak_GPU_MiB": 12278,
+      "peak_RSS_GiB": 5.029972076416016
+    },
+    "illustrious-response-01": {
+      "gpu": 1,
+      "reaped": true,
+      "returncode": 1,
+      "reason": null,
+      "peak_GPU_MiB": 12270,
+      "peak_RSS_GiB": 3.8476028442382812
+    }
+  },
+  "training": {
+    "ParticleGAN": "0.10.1",
+    "preset": "empf",
+    "G": 0.012,
+    "D": 0.018,
+    "bank": 0.03,
+    "lazy_k": 1,
+    "batch": 2,
+    "ema_decay": null
+  },
+  "dependencies": [
+    {
+      "file": "anima_particle_sliders-0.5.0-py3-none-any.whl",
+      "bytes": 181040,
+      "sha256": "69432ee96279bc11c8c2fc2b477343d2cf411387543e5ac7ea08d1776a775a79"
+    },
+    {
+      "file": "particle_sliders_core-0.14.3-py3-none-any.whl",
+      "bytes": 255968,
+      "sha256": "ab8382b2a1b17e929a033b6b6f30c499c5aad8500f0d8b7fa484912661a5caa8"
+    }
+  ],
+  "panel": {
+    "lighthouse": {
+      "off": {
+        "image": {
+          "file": "lighthouse-off.png",
+          "bytes": 890193,
+          "sha256": "d1073e78cd81a5c2a03d2526a3a3d0a430e31573663874155657a5635df7f27b"
+        },
+        "hat": 0,
+        "red_coat": 0,
+        "reading": 0,
+        "visual_integrity": "intact"
+      },
+      "constant": {
+        "image": {
+          "file": "lighthouse-constant.png",
+          "bytes": 886097,
+          "sha256": "30fd5fce69cae9866b65915fb2b3b0499f02b69fb8a47dd55b3ca62443ddadb8"
+        },
+        "hat": 0,
+        "red_coat": 0,
+        "reading": 0,
+        "visual_integrity": "intact"
+      },
+      "early": {
+        "image": {
+          "file": "lighthouse-early.png",
+          "bytes": 883626,
+          "sha256": "48e8de1e65871256027a9774d3a5c0833b179cfb9f60ec8328b319b53f6867af"
+        },
+        "hat": 0,
+        "red_coat": 0,
+        "reading": 0,
+        "visual_integrity": "intact"
+      },
+      "late": {
+        "image": {
+          "file": "lighthouse-late.png",
+          "bytes": 894620,
+          "sha256": "ad1eb083a4d08194e63e1d8e7ea1e2a451a87b13845114eff333414246d0f188"
+        },
+        "hat": 0,
+        "red_coat": 0,
+        "reading": 0,
+        "visual_integrity": "intact"
+      }
+    },
+    "harbor": {
+      "off": {
+        "image": {
+          "file": "harbor-off.png",
+          "bytes": 808322,
+          "sha256": "8d5306577d528f6816f9b953bbc0b794921bc778aa2e918fa123e3878f1b5ea7"
+        },
+        "hat": 0,
+        "red_coat": 0,
+        "reading": 0,
+        "visual_integrity": "intact"
+      },
+      "constant": {
+        "image": {
+          "file": "harbor-constant.png",
+          "bytes": 821353,
+          "sha256": "5b42c0c629fa193d70787cd1e3914319317a3059ea385898292284222e562169"
+        },
+        "hat": 0,
+        "red_coat": 0,
+        "reading": 0,
+        "visual_integrity": "intact"
+      },
+      "early": {
+        "image": {
+          "file": "harbor-early.png",
+          "bytes": 805548,
+          "sha256": "329287e395ecfe6f97c53474831252e71f7a32df945ab6e18323646e7f06bd99"
+        },
+        "hat": 0,
+        "red_coat": 0,
+        "reading": 0,
+        "visual_integrity": "intact"
+      },
+      "late": {
+        "image": {
+          "file": "harbor-late.png",
+          "bytes": 815441,
+          "sha256": "a5912970e51e3a3eb452e3d46e9a50023ad06d8700b1d050e5614c8fbce131e1"
+        },
+        "hat": 0,
+        "red_coat": 0,
+        "reading": 0,
+        "visual_integrity": "intact"
+      }
+    }
+  },
+  "profiles": {
+    "off": {
+      "sigmas": [
+        11.028335571289062,
+        8.390686988830566,
+        6.506400108337402,
+        5.134433269500732,
+        4.116698265075684,
+        3.3477649688720703,
+        2.756196975708008,
+        2.2928547859191895,
+        1.9234442710876465,
+        1.6236929893493652,
+        1.376179575920105,
+        1.1682164669036865,
+        0.9904093742370605,
+        0.8356532454490662,
+        0.6983985900878906,
+        0.574050784111023,
+        0.4583331346511841,
+        0.3461872935295105,
+        0.22814728319644928,
+        0.04131447896361351,
+        0.0
+      ],
+      "effective_strengths": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "constant": {
+      "sigmas": [
+        11.028335571289062,
+        8.390686988830566,
+        6.506400108337402,
+        5.134433269500732,
+        4.116698265075684,
+        3.3477649688720703,
+        2.756196975708008,
+        2.2928547859191895,
+        1.9234442710876465,
+        1.6236929893493652,
+        1.376179575920105,
+        1.1682164669036865,
+        0.9904093742370605,
+        0.8356532454490662,
+        0.6983985900878906,
+        0.574050784111023,
+        0.4583331346511841,
+        0.3461872935295105,
+        0.22814728319644928,
+        0.04131447896361351,
+        0.0
+      ],
+      "effective_strengths": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "early": {
+      "sigmas": [
+        11.028335571289062,
+        8.390686988830566,
+        6.506400108337402,
+        5.134433269500732,
+        4.116698265075684,
+        3.3477649688720703,
+        2.756196975708008,
+        2.2928547859191895,
+        1.9234442710876465,
+        1.6236929893493652,
+        1.376179575920105,
+        1.1682164669036865,
+        0.9904093742370605,
+        0.8356532454490662,
+        0.6983985900878906,
+        0.574050784111023,
+        0.4583331346511841,
+        0.3461872935295105,
+        0.22814728319644928,
+        0.04131447896361351,
+        0.0
+      ],
+      "effective_strengths": [
+        1.5,
+        1.5,
+        1.2232188815395957,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "late": {
+      "sigmas": [
+        11.028335571289062,
+        8.390686988830566,
+        6.506400108337402,
+        5.134433269500732,
+        4.116698265075684,
+        3.3477649688720703,
+        2.756196975708008,
+        2.2928547859191895,
+        1.9234442710876465,
+        1.6236929893493652,
+        1.376179575920105,
+        1.1682164669036865,
+        0.9904093742370605,
+        0.8356532454490662,
+        0.6983985900878906,
+        0.574050784111023,
+        0.4583331346511841,
+        0.3461872935295105,
+        0.22814728319644928,
+        0.04131447896361351,
+        0.0
+      ],
+      "effective_strengths": [
+        0.5,
+        0.5,
+        0.7767811184604043,
+        1.5,
+        1.5,
+        1.5,
+        1.5,
+        1.5,
+        1.5,
+        1.5,
+        1.5,
+        1.5,
+        1.5,
+        1.5,
+        1.5,
+        1.5,
+        1.5,
+        1.5,
+        1.5,
+        1.5
+      ]
+    }
+  },
+  "observations": [
+    {
+      "case": "lighthouse",
+      "prompt": "anime illustration, one adult lighthouse keeper wearing a grey wool sweater, inside a lantern room, evening",
+      "seed": 109
+    },
+    {
+      "case": "harbor",
+      "prompt": "anime illustration, one adult dock worker in green overalls, beside wooden crates in a busy harbor, morning",
+      "seed": 137
+    }
+  ],
+  "mean_gain": {
+    "constant": 0.0,
+    "early": 0.0,
+    "late": 0.0
+  }
+}
