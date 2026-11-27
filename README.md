@@ -21,7 +21,7 @@ Rendering accepts `--step-gains` as a JSON array with one multiplier per Euler i
 
 Zero-output initialization reproduced both frozen baseline fields exactly. After one update, the maximum absolute epsilon change was 0.0234375 at interval index 5 and 0.037109375 at index 15. A fresh process loaded the RAW and reproduced both OFF and ON PNGs byte for byte.
 
-The two held-out subjects kept their original outfits under constant, early and late strength. Pirate-captain effect training and the unattended `--vibe` flow remain open. [Measured proof and samples](evidence/README.md)
+The two held-out subjects kept their original outfits under constant, early and late strength. The unattended Pirate Captain fit below completed a separate 448-update run using 17 qualified scenes. [Measured proof and samples](evidence/README.md)
 
 
 ### Train a character vibe
@@ -45,3 +45,5 @@ If OpenCV lives in another environment, set `PARTICLE_VIBE_MATTE_PYTHON` to
 its Python executable. Repeating the command resumes the same output directory.
 The `slider/` directory contains the RAW weights, both provenance sidecars,
 the selected strength in `use.json` and twelve matched samples in `samples.jpg`.
+Open `teachers.html` in the run directory to see each starting image, its three
+candidates and which one qualified across all rounds.
