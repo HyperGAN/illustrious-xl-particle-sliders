@@ -64,5 +64,25 @@
     "failed": [
       "tea-house"
     ]
+  },
+  "tea_house_matched_structure": {
+    "off": {
+      "sha256": "4a346a14195ea5c148daef1e13edbc7b7032ade80c8a12c417e11bccdd4c5e9d",
+      "status": "fail",
+      "checks": {
+        "broken_structure": 0.87,
+        "no_readable_image": 0.07,
+        "split_or_duplication": 0.63
+      }
+    },
+    "on": {
+      "sha256": "b65673371eef722ef656d8c1a09a73d303f3164bd728a95edce9676937cb8c36",
+      "status": "fail",
+      "checks": {
+        "broken_structure": 0.85,
+        "no_readable_image": 0.07,
+        "split_or_duplication": 0.47
+      }
+    }
   }
 }
