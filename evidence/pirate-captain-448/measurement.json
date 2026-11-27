@@ -1,0 +1,68 @@
+{
+  "vibe": "pirate captain",
+  "model": "Illustrious-XL v2.0 Stable",
+  "teachers": 17,
+  "updates": 448,
+  "raw_sha256": "dfeda052b96dbb3d677441395dc2e0f94b494773f58e78cf9c76a5028013e7a8",
+  "alpha": 0.75,
+  "search": {
+    "score": 0.0,
+    "trials": [
+      [
+        0.75,
+        0.0
+      ],
+      [
+        0.8125,
+        0.0
+      ],
+      [
+        0.875,
+        0.0
+      ],
+      [
+        1.0,
+        0.0
+      ],
+      [
+        1.25,
+        0.0
+      ],
+      [
+        1.5,
+        0.0
+      ],
+      [
+        1.75,
+        0.0
+      ],
+      [
+        2.0,
+        0.0
+      ]
+    ]
+  },
+  "ranking": {
+    "score": 0.0,
+    "working": 0,
+    "cases": 8,
+    "structure": {
+      "unmeasured": 3,
+      "pass": 5
+    },
+    "failed": []
+  },
+  "confirmation": {
+    "score": 0.0,
+    "working": 0,
+    "cases": 16,
+    "structure": {
+      "unmeasured": 5,
+      "pass": 10,
+      "fail": 1
+    },
+    "failed": [
+      "tea-house"
+    ]
+  }
+}

@@ -47,3 +47,5 @@ The `slider/` directory contains the RAW weights, both provenance sidecars,
 the selected strength in `use.json` and twelve matched samples in `samples.jpg`.
 Open `teachers.html` in the run directory to see each starting image, its three
 candidates and which one qualified across all rounds.
+
+On Pirate Captain, all eight strength settings scored zero across the four search characters. Strength 0.75 won the tie. The ranking panel had 0 of 8 working costumes and confirmation had 0 of 16. The structure check flagged the tea-house drawing and left eight other held-out drawings uncertain. [OFF/ON samples](evidence/pirate-captain-448/samples.jpg) · [Measured scores](evidence/pirate-captain-448/measurement.json)
