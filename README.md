@@ -4,7 +4,7 @@ Train and render a routed attention adapter for OnomaAI’s Illustrious-XL v2.0 
 
 ## Run
 
-Use Python 3.11+ with a CUDA-enabled PyTorch installation and a BF16-capable GPU. The measured 768 px training run peaked at 12,278 MiB on an RTX A6000. The two wheels in `vendor/` provide the exact shared engine and routed adapter used in the proof. [Resource measurements](MEMORY.md)
+Use Python 3.11+ with a CUDA-enabled PyTorch installation and a BF16-capable GPU. The measured 768 px training run peaked at 12,278 MiB on an RTX A6000. The wheels in `vendor/` provide the shared engine, routed adapter and character-vibe workflow. [Resource measurements](MEMORY.md)
 
 ```sh
 python -m pip install --find-links ./vendor .
@@ -22,3 +22,26 @@ Rendering accepts `--step-gains` as a JSON array with one multiplier per Euler i
 Zero-output initialization reproduced both frozen baseline fields exactly. After one update, the maximum absolute epsilon change was 0.0234375 at interval index 5 and 0.037109375 at index 15. A fresh process loaded the RAW and reproduced both OFF and ON PNGs byte for byte.
 
 The two held-out subjects kept their original outfits under constant, early and late strength. Pirate-captain effect training and the unattended `--vibe` flow remain open. [Measured proof and samples](evidence/README.md)
+
+
+### Train a character vibe
+
+Provide a character or wardrobe phrase. The trainer compares three outfits per scene,
+checks for an intact subject, and keeps qualified teachers across fresh-seed rounds.
+It freezes the selected pairs on both native sampler trajectories, fits 448 raw EMPF
+updates, then selects a constant strength on four characters. Use `--measure` to
+also score eight ranking and sixteen confirmation cases.
+
+```sh
+illustrious-xl-particle-sliders --vibe "pirate captain" --measure
+```
+
+The native model defaults to `/mnt/nvme/sliders/model-cache/illustrious-xl-v2.0`.
+Set `ILLUSTRIOUS_MODEL` or pass `--model` to override it. Supply the NanoGPT
+Decisions credential in `NANOGPT_API_KEY` and the U²-Net model in
+`~/.u2net/u2net.onnx` or `U2NET_MODEL`. The model SHA-256 is
+`8d10d2f3bb75ae3b6d527c77944fc5e7dcd94b29809d47a739a7a728a912b491`.
+If OpenCV lives in another environment, set `PARTICLE_VIBE_MATTE_PYTHON` to
+its Python executable. Repeating the command resumes the same output directory.
+The `slider/` directory contains the RAW weights, both provenance sidecars,
+the selected strength in `use.json` and twelve matched samples in `samples.jpg`.
