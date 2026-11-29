@@ -24,28 +24,33 @@ Zero-output initialization reproduced both frozen baseline fields exactly. After
 The two held-out subjects kept their original outfits under constant, early and late strength. The unattended Pirate Captain fit below completed a separate 448-update run using 17 qualified scenes. [Measured proof and samples](evidence/README.md)
 
 
-### Train a character vibe
+### Train a visual effect slider
 
-Provide a character or wardrobe phrase. The trainer compares three outfits per scene,
-checks for an intact subject, and keeps qualified teachers across fresh-seed rounds.
-It freezes the selected pairs on both native sampler trajectories, fits 448 raw EMPF
-updates, then selects a constant strength on four characters. Use `--measure` to
-also score eight ranking and sixteen confirmation cases.
+Provide a phrase such as `soft evening light` or `pirate captain`. The trainer
+compares three treatments per teaching scene and checks the effect, structure
+and consistency with the unedited image. At least 16 scenes must qualify within
+four seed rounds. The trainer captures the full response field on both native
+trajectories and checks rendered images during the 448-update EMPF fit.
 
 ```sh
-illustrious-xl-particle-sliders --vibe "pirate captain" --measure
+illustrious-xl-particle-sliders --vibe "soft evening light" --measure
 ```
 
 The native model defaults to `/mnt/nvme/sliders/model-cache/illustrious-xl-v2.0`.
-Set `ILLUSTRIOUS_MODEL` or pass `--model` to override it. Supply the NanoGPT
-Decisions credential in `NANOGPT_API_KEY` and the U²-Net model in
-`~/.u2net/u2net.onnx` or `U2NET_MODEL`. The model SHA-256 is
-`8d10d2f3bb75ae3b6d527c77944fc5e7dcd94b29809d47a739a7a728a912b491`.
-If OpenCV lives in another environment, set `PARTICLE_VIBE_MATTE_PYTHON` to
-its Python executable. Repeating the command resumes the same output directory.
-The `slider/` directory contains the RAW weights, both provenance sidecars,
-the selected strength in `use.json` and twelve matched samples in `samples.jpg`.
-Open `teachers.html` in the run directory to see each starting image, its three
-candidates and which one qualified across all rounds.
+Set `ILLUSTRIOUS_MODEL` or pass `--model` to override it. The default prompt
+writer and image judges use `NANOGPT_API_KEY`. Python callers can pass their
+run-scoped provider to `illustrious_sliders.cli.main(argv, provider=provider)`.
+Repeating the command resumes the same output directory. Resuming a character-v1 run starts the new workflow
+in its `scene-v2/` subdirectory.
 
-On Pirate Captain, all eight strength settings scored zero across the four search characters. Strength 0.75 won the tie. The ranking panel had 0 of 8 working costumes and confirmation had 0 of 16. The structure check flagged the tea-house drawing with the slider both off and on, and left eight other held-out edits uncertain. [OFF/ON samples](evidence/pirate-captain-448/samples.jpg) · [Measured scores](evidence/pirate-captain-448/measurement.json)
+Strength search uses four matched scenes. An edit must improve on its baseline
+and pass the eight-scene ranking and sixteen-scene confirmation panels before
+the trainer writes `slider/`. The `--measure` option prints the panel scores.
+The export includes RAW weights, provenance sidecars, the selected strength in
+`use.json` and twelve matched samples in `samples.jpg`. Open `teachers.html`
+in the run directory to inspect the candidate images and selections.
+
+The vendored image workflow was built from
+[particle-sliders at 71e3e6a](https://github.com/HyperGAN/particle-sliders/tree/71e3e6a4a92995874bddd3d511d2c8ed14668c4f/packages/particle-sliders-vibe).
+
+Under the earlier character-only workflow, all eight Pirate Captain strength settings scored zero across the four search characters. The previous workflow selected 0.75 on that tie. The current workflow rejects this result. The ranking panel had 0 of 8 working costumes and confirmation had 0 of 16. The structure check flagged the tea-house drawing with the slider both off and on, and left eight other held-out edits uncertain. [OFF/ON samples](evidence/pirate-captain-448/samples.jpg) · [Measured scores](evidence/pirate-captain-448/measurement.json)
