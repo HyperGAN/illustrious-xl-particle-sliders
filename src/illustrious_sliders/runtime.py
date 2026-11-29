@@ -1,15 +1,12 @@
 """Native SDXL Euler sampling with independent conditional slider strength."""
-import json
 import math
 
 import torch
 from diffusers import StableDiffusionXLPipeline
-from lumen_studio.particles import Mixer, ParticleAdapter
-from safetensors import safe_open
+from lumen_studio.particles import Mixer
 
-from .model import FILENAME, IDENTITY, verify
-
-RAW_PROFILE = "illustrious-xl-v2-empf-epsilon"
+from .model import FILENAME, verify
+from .merging import RAW_PROFILE, RUNTIME_IDENTITY, load_rack
 
 
 class Runtime:
@@ -28,20 +25,20 @@ class Runtime:
         # The spatial critic's small field gradients underflowed in the FP16
         # U-Net. Use BF16 for both sides of the bound denoiser and FP32 for decode.
         self.pipe.unet.to(dtype=torch.bfloat16)
-        self.identity = dict(IDENTITY, unet_dtype="bfloat16", clip_dtype="float16", vae_dtype="float32")
+        self.identity = dict(RUNTIME_IDENTITY)
         self.pipe.vae.to(dtype=torch.float32)
         self.block = self.pipe.unet.mid_block.attentions[0]
         self.mixer = Mixer(self.block)
+        self.slider_weights = {"slider": 1.}
 
     def load_raw(self, path):
-        with safe_open(path, framework="pt") as file:
-            meta = json.loads(file.metadata()["anima"])
-        if (meta.get("model_identity") != self.identity or meta.get("weights") != "live"
-                or meta.get("normalization") != dict(profile=RAW_PROFILE, ema_decay=None)):
-            raise ValueError("expected an Illustrious-XL v2.0 RAW adapter")
-        adapter = ParticleAdapter(self.block).to(self.device)
-        adapter.load_export(path, model_identity=self.identity)
-        self.mixer.add("slider", adapter.eval())
+        entries = load_rack(path, self.block, self.device)
+        self.mixer.close()
+        self.slider_weights = {}
+        for i, (adapter, weight) in enumerate(entries):
+            name = "slider" if len(entries) == 1 else f"slider-{i:04d}"
+            self.mixer.add(name, adapter)
+            self.slider_weights[name] = weight
 
     @torch.no_grad()
     def encode(self, prompt, size):
@@ -52,7 +49,7 @@ class Runtime:
 
     def predict(self, sample, time, condition, strength=0.0):
         text, pooled, ids = condition
-        with self.mixer.scales({"slider": strength}):
+        with self.mixer.scales({name: weight * strength for name, weight in self.slider_weights.items()}):
             return self.pipe.unet(sample, time, encoder_hidden_states=text,
                                   added_cond_kwargs={"text_embeds": pooled, "time_ids": ids},
                                   return_dict=False)[0].float()
@@ -64,7 +61,7 @@ class Runtime:
             raise ValueError("expected positive steps and a size divisible by 64")
         if not math.isfinite(guidance) or guidance < 1 or not math.isfinite(strength):
             raise ValueError("invalid guidance or slider strength")
-        if strength and "slider" not in self.mixer.adapters:
+        if strength and not self.slider_weights.keys() <= self.mixer.adapters.keys():
             raise ValueError("nonzero strength requires a loaded RAW adapter")
         gains = [1.] * steps if gains is None else gains
         if len(gains) != steps or any(not math.isfinite(g) or g < 0 or

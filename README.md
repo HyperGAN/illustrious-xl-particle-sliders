@@ -49,3 +49,18 @@ Open `teachers.html` in the run directory to see each starting image, its three
 candidates and which one qualified across all rounds.
 
 On Pirate Captain, all eight strength settings scored zero across the four search characters. Strength 0.75 won the tie. The ranking panel had 0 of 8 working costumes and confirmation had 0 of 16. The structure check flagged the tea-house drawing with the slider both off and on, and left eight other held-out edits uncertain. [OFF/ON samples](evidence/pirate-captain-448/samples.jpg) · [Measured scores](evidence/pirate-captain-448/measurement.json)
+
+## Merge RAW adapters
+
+Install the shared `particle-slider-merging` 0.2 package and this product's
+`merge` extra alongside the pinned native runtime. The shared
+merge module can run in this native wheel environment or through
+`particle-slider merge` in the current core CLI.
+Select `illustrious-xl-v2` to verify the recorded v2 checkpoint identity and
+all 80 target projections. A merge keeps each RAW adapter's particle routing
+and signed coefficient inside one safetensors file.
+
+```sh
+python -m particle_slider_merging.task --model illustrious-xl-v2 --slider first.safetensors 1 --slider second.safetensors -0.5 --out blend.safetensors
+illustrious-xl-particle-sliders render ./models/illustrious 'an adult navigator' blend.png --adapter blend.safetensors --strength 1
+```
