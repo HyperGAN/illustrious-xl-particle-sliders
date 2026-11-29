@@ -32,7 +32,7 @@ class Runtime:
         self.slider_weights = {"slider": 1.}
 
     def load_raw(self, path):
-        entries = load_rack(path, self.block, self.device)
+        entries = load_rack(path, self.block, self.device, identity=self.identity)
         self.mixer.close()
         self.slider_weights = {}
         for i, (adapter, weight) in enumerate(entries):

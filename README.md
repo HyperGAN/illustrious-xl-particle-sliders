@@ -57,8 +57,9 @@ Under the earlier character-only workflow, all eight Pirate Captain strength set
 
 ## Merge RAW adapters
 
-Install the shared `particle-slider-merging` 0.2 package and this product's
-`merge` extra alongside the pinned native runtime. The shared
+Install the standalone package from the Particle Sliders checkout alongside this
+product's pinned runtime using
+`python -m pip install --find-links ./vendor '.[merge]' /path/to/particle-sliders/packages/particle-slider-merging`. The shared
 merge module can run in this native wheel environment or through
 `particle-slider merge` in the current core CLI.
 Select `illustrious-xl-v2` to verify the recorded v2 checkpoint identity and

@@ -31,18 +31,18 @@ def _projection_layout():
     return block
 
 
-def load_leaf(path, block):
+def load_leaf(path, block, *, identity=RUNTIME_IDENTITY):
     from lumen_studio.particles import ParticleAdapter
     with safe_open(str(path), framework="pt") as handle:
         meta = json.loads((handle.metadata() or {}).get("anima", "{}"))
-    if (meta.get("model_identity") != RUNTIME_IDENTITY or meta.get("weights") != "live"
+    if (meta.get("model_identity") != identity or meta.get("weights") != "live"
             or meta.get("normalization") != dict(profile=RAW_PROFILE, ema_decay=None)):
         raise ValueError("expected an Illustrious-XL v2.0 RAW adapter")
     # Adapter construction initializes weights before the native schema validates
     # and replaces them. Loading a file should preserve caller RNG state.
     with torch.random.fork_rng(devices=[]):
         adapter = ParticleAdapter(block)
-    adapter.load_export(str(path), model_identity=RUNTIME_IDENTITY)
+    adapter.load_export(str(path), model_identity=identity)
     return adapter.eval()
 
 
@@ -57,7 +57,7 @@ def merge(request):
     return write_union(request, validate=validate)
 
 
-def load_rack(path, block, device):
+def load_rack(path, block, device, *, identity):
     """Expand one saved union (or one RAW file) into a product-native rack."""
     with safe_open(str(path), framework="pt") as handle:
         merged = "particle_slider_union" in (handle.metadata() or {})
@@ -67,4 +67,4 @@ def load_rack(path, block, device):
     else:
         entries = nullcontext(((path, 1.),))
     with entries as sources:
-        return [(load_leaf(source, block).to(device), strength) for source, strength in sources]
+        return [(load_leaf(source, block, identity=identity).to(device), strength) for source, strength in sources]

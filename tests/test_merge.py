@@ -1,5 +1,4 @@
 """Exercise signed leaf routing and fail-closed cohort selection without a CUDA model."""
-from pathlib import Path
 import pytest
 import torch
 from torch import nn
@@ -29,6 +28,7 @@ def test_signed_native_merge_keeps_source_clouds_and_reloads_through_runtime(tmp
     receipt = run_merge(merging.MODEL, list(zip(files, [-.5, 1.5])), out, provider=merging.merge)
     assert receipt["leaf_count"] == 2
     runtime = Runtime.__new__(Runtime)
+    runtime.identity = merging.RUNTIME_IDENTITY
     runtime.device = torch.device("cpu")
     runtime.block = block
     runtime.mixer = Mixer(block)
