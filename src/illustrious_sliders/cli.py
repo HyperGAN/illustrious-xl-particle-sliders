@@ -5,16 +5,24 @@ from pathlib import Path
 from .model import download
 
 
-def main(argv=None):
+def main(argv=None, *, provider=None):
     import sys
     argv = sys.argv[1:] if argv is None else list(argv)
     if any(arg == "--vibe" or arg.startswith("--vibe=") for arg in argv):
         from particle_sliders_vibe.image_cli import entry
+
         def host(model):
             from .vibe import VibeHost
             return VibeHost(model)
-        return entry(argv, product="illustrious-xl-particle-sliders", env_model="ILLUSTRIOUS_MODEL",
-                     default_model="/mnt/nvme/sliders/model-cache/illustrious-xl-v2.0", host_factory=host)
+
+        return entry(
+            argv,
+            product="illustrious-xl-particle-sliders",
+            env_model="ILLUSTRIOUS_MODEL",
+            default_model="/mnt/nvme/sliders/model-cache/illustrious-xl-v2.0",
+            host_factory=host,
+            provider=provider,
+        )
     p = argparse.ArgumentParser(prog="illustrious-xl-particle-sliders")
     cmds = p.add_subparsers(dest="command", required=True)
     fetch = cmds.add_parser("download")
@@ -33,7 +41,7 @@ def main(argv=None):
     draw.add_argument("--adapter")
     draw.add_argument("--strength", type=float)
     draw.add_argument("--step-gains", type=json.loads)
-    p.epilog = 'Train a character slider with --vibe "pirate captain". Use --vibe PHRASE --help for its options.'
+    p.epilog = 'Train a visual effect slider with --vibe "pirate captain". Use --vibe PHRASE --help for its options.'
     args = p.parse_args(argv)
     if args.command == "download":
         download(args.model)

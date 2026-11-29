@@ -1,4 +1,4 @@
-"""Native SDXL host for the shared image character-vibe process."""
+"""Native SDXL host for the shared image-vibe workflow."""
 from .runtime import Runtime
 
 
