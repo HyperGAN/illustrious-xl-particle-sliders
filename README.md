@@ -54,3 +54,19 @@ The vendored image workflow was built from
 [particle-sliders at 71e3e6a](https://github.com/HyperGAN/particle-sliders/tree/71e3e6a4a92995874bddd3d511d2c8ed14668c4f/packages/particle-sliders-vibe).
 
 Under the earlier character-only workflow, all eight Pirate Captain strength settings scored zero across the four search characters. The previous workflow selected 0.75 on that tie. The current workflow rejects this result. The ranking panel had 0 of 8 working costumes and confirmation had 0 of 16. The structure check flagged the tea-house drawing with the slider both off and on, and left eight other held-out edits uncertain. [OFF/ON samples](evidence/pirate-captain-448/samples.jpg) · [Measured scores](evidence/pirate-captain-448/measurement.json)
+
+## Merge RAW adapters
+
+Install the standalone package from the Particle Sliders checkout alongside this
+product's pinned runtime using
+`python -m pip install --find-links ./vendor '.[merge]' /path/to/particle-sliders/packages/particle-slider-merging`. The shared
+merge module can run in this native wheel environment or through
+`particle-slider merge` in the current core CLI.
+Select `illustrious-xl-v2` to verify the recorded v2 checkpoint identity and
+all 80 target projections. A merge keeps each RAW adapter's particle routing
+and signed coefficient inside one safetensors file.
+
+```sh
+python -m particle_slider_merging.task --model illustrious-xl-v2 --slider first.safetensors 1 --slider second.safetensors -0.5 --out blend.safetensors
+illustrious-xl-particle-sliders render ./models/illustrious 'an adult navigator' blend.png --adapter blend.safetensors --strength 1
+```
