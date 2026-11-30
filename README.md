@@ -51,7 +51,7 @@ The export includes RAW weights, provenance sidecars, the selected strength in
 in the run directory to inspect the candidate images and selections.
 
 The vendored image workflow was built from
-[particle-sliders at 71e3e6a](https://github.com/HyperGAN/particle-sliders/tree/71e3e6a4a92995874bddd3d511d2c8ed14668c4f/packages/particle-sliders-vibe).
+[particle-sliders at 0298816](https://github.com/HyperGAN/particle-sliders/tree/02988161e1dc91693a6509132af722b0a7be0c1d/packages/particle-sliders-vibe).
 
 Under the earlier character-only workflow, all eight Pirate Captain strength settings scored zero across the four search characters. The previous workflow selected 0.75 on that tie. The current workflow rejects this result. The ranking panel had 0 of 8 working costumes and confirmation had 0 of 16. The structure check flagged the tea-house drawing with the slider both off and on, and left eight other held-out edits uncertain. [OFF/ON samples](evidence/pirate-captain-448/samples.jpg) · [Measured scores](evidence/pirate-captain-448/measurement.json)
 
