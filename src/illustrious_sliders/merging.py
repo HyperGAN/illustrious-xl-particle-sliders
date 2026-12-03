@@ -9,7 +9,8 @@ from safetensors import safe_open
 from .model import IDENTITY
 
 MODEL = "illustrious-xl-v2"
-RAW_PROFILE = "illustrious-xl-v2-empf-epsilon"
+RAW_PROFILE = "illustrious-xl-v2-unified-v17-epsilon"
+_RAW_PROFILES = (RAW_PROFILE, "illustrious-xl-v2-empf-epsilon")
 RUNTIME_IDENTITY = dict(IDENTITY, unet_dtype="bfloat16", clip_dtype="float16", vae_dtype="float32")
 
 
@@ -36,7 +37,9 @@ def load_leaf(path, block, *, identity=RUNTIME_IDENTITY):
     with safe_open(str(path), framework="pt") as handle:
         meta = json.loads((handle.metadata() or {}).get("anima", "{}"))
     if (meta.get("model_identity") != identity or meta.get("weights") != "live"
-            or meta.get("normalization") != dict(profile=RAW_PROFILE, ema_decay=None)):
+            or meta.get("normalization") not in (
+                {"profile": profile, "ema_decay": None} for profile in _RAW_PROFILES
+            )):
         raise ValueError("expected an Illustrious-XL v2.0 RAW adapter")
     # Adapter construction initializes weights before the native schema validates
     # and replaces them. Loading a file should preserve caller RNG state.

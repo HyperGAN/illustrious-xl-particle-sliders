@@ -1,4 +1,7 @@
 """Native SDXL host for the shared image-vibe workflow."""
+from particlegan import DEFAULT_RECIPE, get_recipe
+
+from .merging import RAW_PROFILE
 from .runtime import Runtime
 
 
@@ -12,10 +15,10 @@ class VibeHost:
         return self.runtime.render(prompt, seed, size=self.profile["size"], steps=self.profile["steps"],
                                    guidance=self.profile["guidance"], strength=strength)[0]
 
-    # The Anima pirate-captain recipe is the starting point for this new base.
-    rates = (.00075, .009, .03)
-    rate_source = "Anima character-vibe starting recipe, unqualified on Illustrious"
-    raw_profile = "illustrious-xl-v2-empf-epsilon"
+    _recipe = get_recipe(DEFAULT_RECIPE)
+    rates = (_recipe.lr, _recipe.lr * _recipe.d_lr_mult, _recipe.lr * _recipe.prior_lr_mult)
+    rate_source = "ParticleGAN 0.16.0 Unified v17 starting rates, unqualified on Illustrious"
+    raw_profile = RAW_PROFILE
 
     def encode(self, prompt):
         return self.runtime.encode(prompt, self.profile["size"])[0]
@@ -39,30 +42,6 @@ class VibeHost:
         self.runtime.load_raw(path)
 
     def game(self, rows, conditions, initial, seed, horizon, overrides):
-        from contextlib import contextmanager
-        import torch
-        from .training import ConditionalPG0101, FieldCritic, NativeResponse, ParticleAdapter, _initialize
-
-        @contextmanager
-        def opened():
-            rt = self.runtime
-            with torch.random.fork_rng(devices=[rt.device.index or 0]):
-                torch.manual_seed(seed)
-                adapter = ParticleAdapter(rt.block).to(rt.device)
-                critic = FieldCritic(4, conditions.shape[-1]).to(rt.device)
-                if initial is None:
-                    report = _initialize(adapter, critic, seed, rt.identity)
-                else:
-                    adapter.load_state_dict(initial["adapter"])
-                    critic.load_state_dict(initial["critic"])
-                    report = initial["initialization"]
-            rt.mixer.add("slider", adapter)
-            try:
-                game = ConditionalPG0101(NativeResponse(rt, adapter), rows, critic, conditions=conditions,
-                                         particles=adapter.particles, preset="empf", seed=seed, total_steps=horizon,
-                                         optimizer_dense_profile="recipe", batch_size=2, ema_decay=None,
-                                         recipe_overrides=overrides)
-                yield game, adapter, critic, report
-            finally:
-                rt.mixer.close()
-        return opened()
+        from .training import game_for
+        return game_for(self.runtime, rows, conditions, initial=initial, seed=seed, horizon=horizon,
+                        overrides=overrides, ema_decay=None)

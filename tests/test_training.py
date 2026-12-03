@@ -1,0 +1,99 @@
+import json
+
+from PIL import Image
+import pytest
+import torch
+from torch import nn
+
+from lumen_studio.particles import Mixer
+from particle_sliders.engine import _hash
+
+from illustrious_sliders import cli, vibe
+from illustrious_sliders.runtime import RAW_PROFILE, Runtime
+from illustrious_sliders.training import TeacherRow
+
+
+class TinySDXL(Runtime):
+    def __init__(self):
+        self.device = torch.device("cpu")
+        self.identity = {"model": "Tiny SDXL CPU fixture"}
+        self.block = nn.Module()
+        self.block.to_q = nn.Linear(4, 4).eval().requires_grad_(False)
+        self.mixer = Mixer(self.block)
+        self.slider_weights = {"slider": 1.}
+
+    def encode(self, prompt, size):
+        value = 1. if prompt == "positive" else 0.
+        return (torch.zeros(1, 1), torch.tensor([[value]]), torch.zeros(1, 1)), None
+
+    def predict(self, sample, time, condition, strength=0.):
+        with self.mixer.scales({"slider": strength}):
+            values = sample.movedim(1, -1) + condition[1].squeeze(0) * time
+            return self.block.to_q(values).movedim(-1, 1)
+
+    @torch.no_grad()
+    def render(self, prompt, seed, *, steps, size, strength=0., observe=None):
+        condition, _ = self.encode(prompt, size)
+        latent = torch.linspace(-.5, .5, 64).reshape(1, 4, 4, 4)
+        for index in range(steps):
+            time = torch.tensor(index + 1.)
+            latent = latent + .1 * self.predict(latent, time, condition, strength)
+            if observe is not None:
+                observe(index, latent, time, condition, self.predict(latent, time, condition, strength))
+        return Image.new("RGB", (4, 4)), {"steps": steps}
+
+
+def test_cli_train_uses_unified_v17_and_exports_live_adapter(tmp_path, monkeypatch):
+    with torch.random.fork_rng(devices=[]):
+        torch.manual_seed(42)
+        runtime = TinySDXL()
+    base = _hash(runtime.block.state_dict())
+    monkeypatch.setattr("illustrious_sliders.runtime.Runtime", lambda model: runtime)
+    out = tmp_path / "trained"
+    cli.main(["train", "fixture", "plain", str(out), "--treatment", "positive", "--steps", "2"])
+
+    start = torch.load(out / "FULL0.pt", weights_only=True)
+    end = torch.load(out / "FULL1.pt", weights_only=True)
+    manifest = json.loads((out / "manifest.json").read_text())
+    assert manifest["particlegan"] == "0.16.0"
+    assert manifest["preset"] == "unified_v17"
+    assert manifest["ema_decay"] is None
+    assert end["config"]["recipe"]["critic_formulation"] == "unified_v17"
+    assert end["config"]["recipe"]["ema_decay"] == 0.
+    assert end["completed_steps"] == 1
+    assert _hash(start["network"]) != _hash(end["network"])
+    assert _hash(runtime.block.state_dict()) == base
+    assert not runtime.mixer.adapters and not runtime.mixer.handles
+
+    runtime.load_raw(out / "RAW1.safetensors")
+    assert _hash(runtime.mixer.adapters["slider"].state_dict()) == _hash(end["network"])
+    assert RAW_PROFILE == vibe.VibeHost.raw_profile
+
+
+def test_vibe_game_resumes_unified_v17_exactly(monkeypatch):
+    with torch.random.fork_rng(devices=[]):
+        torch.manual_seed(42)
+        runtime = TinySDXL()
+    monkeypatch.setattr(vibe, "Runtime", lambda model: runtime)
+    host = vibe.VibeHost("fixture")
+    plain, positive = host.encode("plain"), host.encode("positive")
+    sample = torch.linspace(-.5, .5, 64).reshape(1, 4, 4, 4)
+    rows = [
+        TeacherRow(sample, time, plain, runtime.predict(sample, time, plain),
+                   runtime.predict(sample, time, positive))
+        for time in (torch.tensor(1.), torch.tensor(2.))
+    ]
+    conditions = torch.stack([host.features(row.condition, row.timestep, i, 0) for i, row in enumerate(rows)])
+    assert host.rates == pytest.approx((.014, .021, .0406))
+    with host.game(rows, conditions, None, 31, 2, {}) as (game, _, _, initialization):
+        assert torch.equal(game.evaluate(0), rows[0].neutral)
+        assert game.step()["step"] == 1
+        halfway = game.state_dict()
+        assert game.step()["step"] == 2
+        final = game.state_dict()
+    initial = dict(adapter=halfway["network"], critic=halfway["critic"], initialization=initialization)
+    with host.game(rows, conditions, initial, 31, 2, {}) as (game, _, _, _):
+        game.load_state_dict(halfway)
+        assert game.step()["step"] == 2
+        assert _hash(game.state_dict()) == _hash(final)
+    assert not runtime.mixer.adapters and not runtime.mixer.handles
