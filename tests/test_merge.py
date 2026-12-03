@@ -14,13 +14,13 @@ def test_signed_native_merge_keeps_source_clouds_and_reloads_through_runtime(tmp
     block.to_q = nn.Linear(8, 6, bias=False)
     monkeypatch.setattr(merging, "_projection_layout", lambda: block)
     files, refs = [], []
-    for idx in range(2):
+    for idx, profile in enumerate(("illustrious-xl-v2-empf-epsilon", merging.RAW_PROFILE)):
         source = ParticleAdapter(block)
         with torch.no_grad():
             source.branches[0].up.weight.normal_()
         path = tmp_path / f"source{idx}.safetensors"
         source.export(path, model_identity=merging.RUNTIME_IDENTITY,
-                      normalization=dict(profile=merging.RAW_PROFILE, ema_decay=None),
+                      normalization=dict(profile=profile, ema_decay=None),
                       manifest_hash="f"*64, step=1)
         files.append(path)
         refs.append(source)

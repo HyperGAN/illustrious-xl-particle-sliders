@@ -1,4 +1,5 @@
 """Fit a routed mid-block adapter against frozen native SDXL epsilon fields."""
+from contextlib import contextmanager
 from dataclasses import dataclass
 from hashlib import sha256
 import json
@@ -8,9 +9,10 @@ from pathlib import Path
 import torch
 from torch import nn
 from lumen_studio.particles import ParticleAdapter
-from particle_sliders.field_critic import FieldCritic
+from particle_sliders.engine import ConditionalParticleGAN, PG_SOURCE_PROFILE, PG_VERSION
+from particle_sliders.field_critic import FieldCritic, seed_initialization_rng
 from particle_sliders.initialization import ComponentInitialization, initialize_fresh_components
-from particle_sliders.pg0101 import ConditionalPG0101
+from particlegan import DEFAULT_RECIPE
 from particlegan import init as pg_init
 
 from .runtime import RAW_PROFILE
@@ -64,6 +66,37 @@ def _save(data, path):
         torch.save(data, f)
 
 
+@contextmanager
+def game_for(runtime, rows, conditions, *, seed, horizon, initial=None, overrides=None, ema_decay=None):
+    if ema_decay is not None:
+        raise ValueError("Illustrious-XL requires RAW weights and ema_decay=None")
+    if runtime.mixer.adapters:
+        raise ValueError("training needs an unmodified native runtime")
+    devices = [runtime.device.index or 0] if runtime.device.type == "cuda" else []
+    with torch.random.fork_rng(devices=devices):
+        seed_initialization_rng(seed, devices)
+        adapter = ParticleAdapter(runtime.block).to(runtime.device)
+        critic = FieldCritic(4, conditions.shape[-1]).to(runtime.device)
+        if initial is None:
+            initialization = _initialize(adapter, critic, seed, runtime.identity)
+        else:
+            adapter.load_state_dict(initial["adapter"], strict=True)
+            critic.load_state_dict(initial["critic"], strict=True)
+            initialization = initial["initialization"]
+    try:
+        runtime.mixer.add("slider", adapter)
+        game = ConditionalParticleGAN(
+            NativeResponse(runtime, adapter), rows, critic, conditions=conditions,
+            particles=adapter.particles, preset=DEFAULT_RECIPE, seed=seed, total_steps=horizon,
+            optimizer_dense_profile="recipe", batch_size=2, recipe_overrides=overrides,
+        )
+        if game.recipe.reg_every != 1 or game.recipe.ema_decay != 0.:
+            raise ValueError("Illustrious-XL requires a regularizer each update and RAW weights")
+        yield game, adapter, critic, initialization
+    finally:
+        runtime.mixer.close()
+
+
 def fit(runtime, plain, treatment, out, *, seed=31, size=768, steps=20, updates=1, ema_decay=None):
     if ema_decay is not None:
         raise ValueError("Illustrious-XL requires RAW weights and ema_decay=None")
@@ -87,26 +120,17 @@ def fit(runtime, plain, treatment, out, *, seed=31, size=768, steps=20, updates=
     image, schedule = runtime.render(plain, seed, size=size, steps=steps, observe=capture)
     image.save(out / "OFF.png")
     manifest = dict(model=runtime.identity, plain=plain, treatment=treatment, seed=seed, schedule=schedule,
-                    positions=positions, updates=updates, ema_decay=None)
+                    positions=positions, updates=updates, ema_decay=None, preset=DEFAULT_RECIPE,
+                    particlegan=PG_VERSION, pg_source_profile=PG_SOURCE_PROFILE)
     manifest_bytes = json.dumps(manifest, indent=2, allow_nan=False).encode()
     (out / "manifest.json").write_bytes(manifest_bytes)
     _save([vars(row) for row in rows], out / "teachers.pt")
     conditions = torch.stack([torch.cat((row.condition[1][0].float(),
                               row.timestep.reshape(1).float() / 1000)) for row in rows])
-    with torch.random.fork_rng(devices=[runtime.device.index or 0]):
-        torch.manual_seed(seed)
-        adapter = ParticleAdapter(runtime.block).to(runtime.device)
-        critic = FieldCritic(4, conditions.shape[-1]).to(runtime.device)
-        initialization = _initialize(adapter, critic, seed, runtime.identity)
-    (out / "initialization.json").write_text(json.dumps(initialization, indent=2))
-    runtime.mixer.add("slider", adapter)
-    try:
-        game = ConditionalPG0101(NativeResponse(runtime, adapter), rows, critic,
-                                 conditions=conditions, particles=adapter.particles, preset="empf",
-                                 seed=seed, total_steps=updates, optimizer_dense_profile="recipe",
-                                 batch_size=2, ema_decay=None)
-        if game.recipe.reg_every != 1 or game.recipe.ema_decay != 0.:
-            raise ValueError("expected stock EMPF with one regularizer call per update and RAW weights")
+    with game_for(runtime, rows, conditions, seed=seed, horizon=updates, ema_decay=None) as (
+        game, adapter, _, initialization
+    ):
+        (out / "initialization.json").write_text(json.dumps(initialization, indent=2))
         before = [game.evaluate(i) for i in range(len(rows))]
         if not all(torch.equal(field, row.neutral) for field, row in zip(before, rows)):
             raise ValueError("zero-output initialization differs from native baseline")
@@ -120,7 +144,7 @@ def fit(runtime, plain, treatment, out, *, seed=31, size=768, steps=20, updates=
             with (out / "updates.jsonl").open("a") as f:
                 f.write(json.dumps(metrics, allow_nan=False) + "\n")
         delta = [float((game.evaluate(i) - field).abs().max()) for i, field in enumerate(before)]
-        calls = game.opt_d.state_dict()["regularizer"]["record"]["calls"]
+        calls = game.opt_d.record.calls
         if not all(math.isfinite(v) and v > 0 for v in delta) or calls != updates:
             raise RuntimeError("expected finite trained responses and one regularizer call per update")
         image, schedule = runtime.render(plain, seed, size=size, steps=steps, strength=1.)
@@ -128,5 +152,3 @@ def fit(runtime, plain, treatment, out, *, seed=31, size=768, steps=20, updates=
         (out / "response.json").write_text(json.dumps(dict(updates=game.completed_steps, zero_output_equal=True,
             response_shape=list(rows[0].target.shape), target_positions=positions, max_abs_ON_minus_OFF=delta,
             regularizer_calls=calls, targets=len(adapter.names), schedule=schedule), indent=2))
-    finally:
-        runtime.mixer.close()
