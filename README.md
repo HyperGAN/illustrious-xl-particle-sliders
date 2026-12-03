@@ -43,6 +43,10 @@ run-scoped provider to `illustrious_sliders.cli.main(argv, provider=provider)`.
 Repeating the command resumes the same output directory. Resuming a character-v1 run starts the new workflow
 in its `scene-v2/` subdirectory.
 
+Teacher targets retain the winning prompt and seed. A resumed fit reuses saved
+intact or failed checkpoint screens. If a screen still needs a judgment, it
+continues from its saved matched renders.
+
 Strength search uses four matched scenes. An edit must improve on its baseline
 and pass the eight-scene ranking and sixteen-scene confirmation panels before
 the trainer writes `slider/`. The `--measure` option prints the panel scores.
@@ -51,7 +55,7 @@ The export includes RAW weights, provenance sidecars, the selected strength in
 in the run directory to inspect the candidate images and selections.
 
 The vendored image workflow was built from
-[particle-sliders at 0298816](https://github.com/HyperGAN/particle-sliders/tree/02988161e1dc91693a6509132af722b0a7be0c1d/packages/particle-sliders-vibe).
+[particle-sliders at 8d3ecdc](https://github.com/HyperGAN/particle-sliders/tree/8d3ecdc9b9e6b851d18f2ed55ac4eec44ac5456d/packages/particle-sliders-vibe).
 
 Under the earlier character-only workflow, all eight Pirate Captain strength settings scored zero across the four search characters. The previous workflow selected 0.75 on that tie. The current workflow rejects this result. The ranking panel had 0 of 8 working costumes and confirmation had 0 of 16. The structure check flagged the tea-house drawing with the slider both off and on, and left eight other held-out edits uncertain. [OFF/ON samples](evidence/pirate-captain-448/samples.jpg) · [Measured scores](evidence/pirate-captain-448/measurement.json)
 

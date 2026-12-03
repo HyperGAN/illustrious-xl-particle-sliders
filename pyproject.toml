@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "CUDA image sliders for OnomaAI Illustrious-XL v2.0 Stable"
 requires-python = ">=3.11"
 dependencies = [
-  "particle-sliders-vibe[image]==0.3.2",
+  "particle-sliders-vibe[image]==0.3.3",
   "anima-particle-sliders==0.5.0",
   "particle-sliders-core==0.14.3",
   "particlegan==0.10.1", "torch>=2.9", "diffusers==0.38.0", "transformers==4.57.6",
