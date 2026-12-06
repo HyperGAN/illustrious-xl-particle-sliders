@@ -55,7 +55,9 @@ def test_cli_train_uses_unified_v17_and_exports_live_adapter(tmp_path, monkeypat
     start = torch.load(out / "FULL0.pt", weights_only=True)
     end = torch.load(out / "FULL1.pt", weights_only=True)
     manifest = json.loads((out / "manifest.json").read_text())
-    assert manifest["particlegan"] == "0.16.0"
+    assert manifest["particlegan"] == "0.16.2"
+    assert manifest["geometry"]["spectral_norm"] is True
+    assert end["network"]["particles"].shape == (256, 4)
     assert manifest["preset"] == "unified_v17"
     assert manifest["ema_decay"] is None
     assert end["config"]["recipe"]["critic_formulation"] == "unified_v17"
@@ -84,7 +86,8 @@ def test_vibe_game_resumes_unified_v17_exactly(monkeypatch):
         for time in (torch.tensor(1.), torch.tensor(2.))
     ]
     conditions = torch.stack([host.features(row.condition, row.timestep, i, 0) for i, row in enumerate(rows)])
-    assert host.rates == pytest.approx((.014, .021, .0406))
+    assert host.rates == pytest.approx((.00075, .009, .03))
+    assert host.legacy_rates == pytest.approx((.014, .021, .0406))
     with host.game(rows, conditions, None, 31, 2, {}) as (game, _, _, initialization):
         assert torch.equal(game.evaluate(0), rows[0].neutral)
         assert game.step()["step"] == 1
@@ -97,3 +100,49 @@ def test_vibe_game_resumes_unified_v17_exactly(monkeypatch):
         assert game.step()["step"] == 2
         assert _hash(game.state_dict()) == _hash(final)
     assert not runtime.mixer.adapters and not runtime.mixer.handles
+
+
+def test_native_paired_raw_union_and_full_unet_placement(tmp_path, monkeypatch):
+    from particle_slider_merging.task import merge as run_merge
+    from illustrious_sliders import merging
+    from particle_sliders.anima_v2 import geometry
+    from types import SimpleNamespace
+
+    def attention():
+        m = nn.Module()
+        for key in ("to_q", "to_k", "to_v"):
+            m.add_module(key, nn.Linear(4, 4))
+        m.to_out = nn.Sequential(nn.Linear(4, 4))
+        return m
+
+    unet = nn.Module()
+    unet.mid_block = nn.Module()
+    unet.mid_block.attentions = nn.ModuleList([attention()])
+    unet.down = attention()
+    runtime = Runtime.__new__(Runtime)
+    runtime.identity, runtime.device = merging.RUNTIME_IDENTITY, torch.device("cpu")
+    runtime.pipe = SimpleNamespace(unet=unet)
+    runtime.block = unet.mid_block.attentions[0]
+    runtime.mixer = Mixer(runtime.block)
+    monkeypatch.setattr(merging, "_full_layout", lambda: unet)
+    path = tmp_path / "raw.safetensors"
+    trained = merging.PairedAdapter(unet)
+    with torch.no_grad():
+        for branch in trained.branches:
+            branch.up.weight.normal_()
+    trained.export(path, normalization=dict(profile=merging.RAW_PROFILE, ema_decay=None),
+                   manifest_hash="c"*64, step=1, model_identity=runtime.identity)
+    assert merging._metadata(path)["architecture"] == geometry()
+    runtime.load_raw(path)
+    assert runtime.block is unet and len(runtime.mixer.handles) == 8
+    x = torch.rand(2,4)
+    with runtime.mixer.scales({"slider":1}):
+        observed = unet.down.to_q(x)
+    baseline = unet.down.to_q(x)
+    assert not torch.equal(observed,baseline)
+    # Signed union reload reproduces the source at its declared gain.
+    union = tmp_path / "union.safetensors"
+    run_merge(merging.MODEL, [(path,-.5),(path,1.)], union, provider=merging.merge)
+    runtime.load_raw(union)
+    with runtime.mixer.scales(runtime.slider_weights):
+        torch.testing.assert_close(unet.down.to_q(x), baseline + .5*(observed-baseline))

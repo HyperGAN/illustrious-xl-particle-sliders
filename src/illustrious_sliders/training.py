@@ -1,21 +1,24 @@
-"""Fit a routed mid-block adapter against frozen native SDXL epsilon fields."""
+"""Fit full-attention paired or historical mid-block adapters to native SDXL epsilon fields."""
 from contextlib import contextmanager
 from dataclasses import dataclass
 from hashlib import sha256
 import json
+from importlib.metadata import version
 import math
 from pathlib import Path
 
 import torch
 from torch import nn
 from lumen_studio.particles import ParticleAdapter
-from particle_sliders.engine import ConditionalParticleGAN, PG_SOURCE_PROFILE, PG_VERSION
+from particle_sliders.engine import ConditionalParticleGAN
 from particle_sliders.field_critic import FieldCritic, seed_initialization_rng
 from particle_sliders.initialization import ComponentInitialization, initialize_fresh_components
 from particlegan import DEFAULT_RECIPE
 from particlegan import init as pg_init
 
 from .runtime import RAW_PROFILE
+from .merging import PairedAdapter
+from particle_sliders.anima_v2 import PROFILE, SIGMA, PRESET, RESPONSE_SCALE, PairedFormCritic, geometry, initialize_fresh, pair_condition
 
 
 @dataclass(frozen=True)
@@ -67,17 +70,30 @@ def _save(data, path):
 
 
 @contextmanager
-def game_for(runtime, rows, conditions, *, seed, horizon, initial=None, overrides=None, ema_decay=None):
+def game_for(runtime, rows, conditions, *, seed, horizon, initial=None, overrides=None, ema_decay=None, formulation=PROFILE):
     if ema_decay is not None:
         raise ValueError("Illustrious-XL requires RAW weights and ema_decay=None")
     if runtime.mixer.adapters:
         raise ValueError("training needs an unmodified native runtime")
+    if formulation not in (PROFILE, None):
+        raise ValueError(f"Unknown Illustrious training formulation {formulation}")
+    paired = formulation == PROFILE
+    if paired and version("particlegan") != "0.16.2":
+        raise ValueError("Illustrious paired training requires stock ParticleGAN 0.16.2")
+    runtime.select_block(runtime.projection_block(paired))
     devices = [runtime.device.index or 0] if runtime.device.type == "cuda" else []
     with torch.random.fork_rng(devices=devices):
         seed_initialization_rng(seed, devices)
-        adapter = ParticleAdapter(runtime.block).to(runtime.device)
-        critic = FieldCritic(4, conditions.shape[-1]).to(runtime.device)
-        if initial is None:
+        if paired:
+            adapter = PairedAdapter(runtime.block).to(runtime.device)
+            critic = PairedFormCritic(4).to(runtime.device)
+        else:
+            adapter = ParticleAdapter(runtime.block).to(runtime.device)
+            critic = FieldCritic(4, conditions.shape[-1]).to(runtime.device)
+        if initial is None and paired:
+            initialization = initialize_fresh(adapter, critic, particles=adapter.particles, seed=seed,
+                                              cohort_id=f"illustrious-v2-{seed}", source_identity=runtime.identity)
+        elif initial is None:
             initialization = _initialize(adapter, critic, seed, runtime.identity)
         else:
             adapter.load_state_dict(initial["adapter"], strict=True)
@@ -85,10 +101,18 @@ def game_for(runtime, rows, conditions, *, seed, horizon, initial=None, override
             initialization = initial["initialization"]
     try:
         runtime.mixer.add("slider", adapter)
-        game = ConditionalParticleGAN(
+        engine = ConditionalParticleGAN
+        options = {}
+        if paired:
+            from particle_sliders.anima_v2_game import AnimaV2Game
+            engine = AnimaV2Game
+            options.update(response_scale=RESPONSE_SCALE, sigma=SIGMA)
+            conditions = None if callable(getattr(rows, "conditions", None)) else torch.cat([
+                pair_condition(row.target, row.neutral) for row in rows])
+        game = engine(
             NativeResponse(runtime, adapter), rows, critic, conditions=conditions,
             particles=adapter.particles, preset=DEFAULT_RECIPE, seed=seed, total_steps=horizon,
-            optimizer_dense_profile="recipe", batch_size=2, recipe_overrides=overrides,
+            optimizer_dense_profile="recipe", batch_size=2, recipe_overrides=overrides, **options,
         )
         if game.recipe.reg_every != 1 or game.recipe.ema_decay != 0.:
             raise ValueError("Illustrious-XL requires a regularizer each update and RAW weights")
@@ -120,14 +144,15 @@ def fit(runtime, plain, treatment, out, *, seed=31, size=768, steps=20, updates=
     image, schedule = runtime.render(plain, seed, size=size, steps=steps, observe=capture)
     image.save(out / "OFF.png")
     manifest = dict(model=runtime.identity, plain=plain, treatment=treatment, seed=seed, schedule=schedule,
-                    positions=positions, updates=updates, ema_decay=None, preset=DEFAULT_RECIPE,
-                    particlegan=PG_VERSION, pg_source_profile=PG_SOURCE_PROFILE)
+                    positions=positions, updates=updates, ema_decay=None, preset=PRESET, geometry=geometry(), formulation=PROFILE,
+                    particlegan=version("particlegan"))
     manifest_bytes = json.dumps(manifest, indent=2, allow_nan=False).encode()
     (out / "manifest.json").write_bytes(manifest_bytes)
     _save([vars(row) for row in rows], out / "teachers.pt")
-    conditions = torch.stack([torch.cat((row.condition[1][0].float(),
-                              row.timestep.reshape(1).float() / 1000)) for row in rows])
-    with game_for(runtime, rows, conditions, seed=seed, horizon=updates, ema_decay=None) as (
+    from .vibe import VibeHost
+    g, d, bank = VibeHost.rates
+    overrides = dict(lr=g, d_lr_mult=d/g, prior_lr_mult=bank/g)
+    with game_for(runtime, rows, None, seed=seed, horizon=updates, overrides=overrides, ema_decay=None) as (
         game, adapter, _, initialization
     ):
         (out / "initialization.json").write_text(json.dumps(initialization, indent=2))
