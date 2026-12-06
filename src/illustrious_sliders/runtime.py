@@ -30,6 +30,16 @@ class Runtime:
         self.block = self.pipe.unet.mid_block.attentions[0]
         self.mixer = Mixer(self.block)
         self.slider_weights = {"slider": 1.}
+        self.pipe.unet.enable_gradient_checkpointing(gradient_checkpointing_func=self.checkpoint_with_slider)
+
+    def checkpoint_with_slider(self, module, *args):
+        from torch.utils.checkpoint import checkpoint
+        scales = dict(self.mixer.strengths)
+
+        def replay(*values):
+            with self.mixer.scales(scales):
+                return module(*values)
+        return checkpoint(replay, *args, use_reentrant=False)
 
     def projection_block(self, paired):
         if not hasattr(self, "pipe"):
