@@ -3,7 +3,7 @@ import math
 
 import torch
 from diffusers import StableDiffusionXLPipeline
-from lumen_studio.particles import Mixer
+from particle_sliders.routed_mixer import Mixer
 
 from .model import FILENAME, verify
 from .merging import RAW_PROFILE, RUNTIME_IDENTITY, load_rack
@@ -30,12 +30,34 @@ class Runtime:
         self.block = self.pipe.unet.mid_block.attentions[0]
         self.mixer = Mixer(self.block)
         self.slider_weights = {"slider": 1.}
+        self.pipe.unet.enable_gradient_checkpointing(gradient_checkpointing_func=self.checkpoint_with_slider)
+
+    def checkpoint_with_slider(self, module, *args):
+        from torch.utils.checkpoint import checkpoint
+        scales = dict(self.mixer.strengths)
+
+        def replay(*values):
+            with self.mixer.scales(scales):
+                return module(*values)
+        return checkpoint(replay, *args, use_reentrant=False)
+
+    def projection_block(self, paired):
+        if not hasattr(self, "pipe"):
+            return self.block
+        return self.pipe.unet if paired else self.pipe.unet.mid_block.attentions[0]
+
+    def select_block(self, block):
+        if block is not self.block:
+            self.mixer.close()
+            self.block = block
+            self.mixer = Mixer(block)
 
     def load_raw(self, path):
-        entries = load_rack(path, self.block, self.device, identity=self.identity)
+        entries = load_rack(path, self)
         self.mixer.close()
+        self.select_block(entries[0][0])
         self.slider_weights = {}
-        for i, (adapter, weight) in enumerate(entries):
+        for i, (_, adapter, weight) in enumerate(entries):
             name = "slider" if len(entries) == 1 else f"slider-{i:04d}"
             self.mixer.add(name, adapter)
             self.slider_weights[name] = weight

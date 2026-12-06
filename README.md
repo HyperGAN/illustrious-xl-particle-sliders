@@ -4,16 +4,16 @@ Train and render a routed attention adapter for OnomaAI’s Illustrious-XL v2.0 
 
 ## Run
 
-Use Python 3.11+ with a CUDA-enabled PyTorch installation and a BF16-capable GPU. The measured 768 px training run peaked at 12,278 MiB on an RTX A6000. The wheels in `vendor/` provide the shared engine, routed adapter and character-vibe workflow. [Resource measurements](MEMORY.md)
+Use Python 3.11+ with a CUDA-enabled PyTorch installation and a BF16-capable GPU. A historical 768 px mid-block training run peaked at 12,278 MiB on an RTX A6000. The full-attention default has a separate memory profile. Install the pinned dependencies from the project metadata. [Resource measurements](MEMORY.md)
 
 ```sh
-python -m pip install --find-links ./vendor .
+python -m pip install .
 illustrious-xl-particle-sliders download ./models/illustrious
 illustrious-xl-particle-sliders train ./models/illustrious 'an adult navigator in a blue jacket on a ship deck' ./trial --treatment 'an adult pirate captain in a tricorn and red coat on a ship deck' --updates 1
 illustrious-xl-particle-sliders render ./models/illustrious 'an adult navigator in a blue jacket on a ship deck' result.png --adapter ./trial/RAW1.safetensors --strength 1
 ```
 
-Training captures two frozen epsilon targets along the plain prompt’s trajectory. It fits rank-eight routed branches on the 80 attention projections in the middle U-Net block with ParticleGAN 0.10.1 stock EMPF, batch two and one critic regularizer call per update. The output directory must be new. It contains teacher fields, an initialization receipt, full game states, a RAW adapter, a prompt and schedule manifest, and matched images. Use the same seed, size and step count for replay. Defaults are seed 31, 768 px, 20 steps and CFG 5.
+Training captures two frozen epsilon targets along the plain prompt’s trajectory. Fresh prompt-pair and Vibe fits use `anima-2b-v2` on all 560 U-Net attention Q/K/V/output projections, with rank 16, alpha 8, a shared 256 × 4 particle bank and a width-96 branch. The spectral-normalized width-128 critic compares candidate and target against the same neutral epsilon field at each position. Training uses stock ParticleGAN 0.16.2 unified_v17, sigma 0.15, batch two and RAW weights. Historical rank-eight mid-block RAW files retain their original loader. Resume historical FULLs in their recorded runtime. The output directory must be new. It contains teacher fields, an initialization receipt, full game states, a RAW adapter, a prompt and schedule manifest, and matched images. Use the same seed, size and step count for replay. Defaults are seed 31, 768 px, 20 steps and CFG 5.
 
 Rendering accepts `--step-gains` as a JSON array with one multiplier per Euler interval. The PNG records the native sigmas and resolved strengths. Omit the adapter for the baseline.
 
