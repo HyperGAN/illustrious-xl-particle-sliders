@@ -55,7 +55,7 @@ def test_cli_train_uses_unified_v17_and_exports_live_adapter(tmp_path, monkeypat
     start = torch.load(out / "FULL0.pt", weights_only=True)
     end = torch.load(out / "FULL1.pt", weights_only=True)
     manifest = json.loads((out / "manifest.json").read_text())
-    assert manifest["particlegan"] == "0.16.2"
+    assert manifest["particlegan"] == "0.17.0"
     assert manifest["geometry"]["spectral_norm"] is True
     assert end["network"]["particles"].shape == (256, 4)
     assert manifest["preset"] == "unified_v17"
