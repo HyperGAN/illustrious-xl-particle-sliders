@@ -13,12 +13,12 @@ from lumen_studio.particles import ParticleAdapter
 from particle_sliders.engine import ConditionalParticleGAN
 from particle_sliders.field_critic import FieldCritic, seed_initialization_rng
 from particle_sliders.initialization import ComponentInitialization, initialize_fresh_components
-from particlegan import DEFAULT_RECIPE
 from particlegan import init as pg_init
 
 from .runtime import RAW_PROFILE
 from .merging import PairedAdapter
-from particle_sliders.anima_v2 import PROFILE, SIGMA, PRESET, RESPONSE_SCALE, PairedFormCritic, geometry, initialize_fresh, pair_condition
+from particle_sliders.anima_v2 import (PG_VERSION, PRESET, PROFILE, RESPONSE_SCALE, SIGMA, PairedFormCritic,
+                                      geometry, initialize_fresh, pair_condition)
 
 
 @dataclass(frozen=True)
@@ -78,8 +78,8 @@ def game_for(runtime, rows, conditions, *, seed, horizon, initial=None, override
     if formulation not in (PROFILE, None):
         raise ValueError(f"Unknown Illustrious training formulation {formulation}")
     paired = formulation == PROFILE
-    if paired and version("particlegan") != "0.16.2":
-        raise ValueError("Illustrious paired training requires stock ParticleGAN 0.16.2")
+    if paired and version("particlegan") != PG_VERSION:
+        raise ValueError(f"Illustrious paired training requires stock ParticleGAN {PG_VERSION}")
     runtime.select_block(runtime.projection_block(paired))
     devices = [runtime.device.index or 0] if runtime.device.type == "cuda" else []
     with torch.random.fork_rng(devices=devices):
@@ -111,7 +111,7 @@ def game_for(runtime, rows, conditions, *, seed, horizon, initial=None, override
                 pair_condition(row.target, row.neutral) for row in rows])
         game = engine(
             NativeResponse(runtime, adapter), rows, critic, conditions=conditions,
-            particles=adapter.particles, preset=DEFAULT_RECIPE, seed=seed, total_steps=horizon,
+            particles=adapter.particles, preset=PRESET, seed=seed, total_steps=horizon,
             optimizer_dense_profile="recipe", batch_size=2, recipe_overrides=overrides, **options,
         )
         if game.recipe.reg_every != 1 or game.recipe.ema_decay != 0.:
