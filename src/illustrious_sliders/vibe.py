@@ -1,5 +1,5 @@
 """Native SDXL host for the shared image-vibe workflow."""
-from particle_sliders.anima_v2 import PROFILE
+from particle_sliders.joint2 import PROFILE
 
 from .merging import RAW_PROFILE
 from .runtime import Runtime

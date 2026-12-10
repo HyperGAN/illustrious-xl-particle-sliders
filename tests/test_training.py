@@ -56,7 +56,9 @@ def test_cli_train_uses_unified_v17_and_exports_live_adapter(tmp_path, monkeypat
     end = torch.load(out / "FULL1.pt", weights_only=True)
     manifest = json.loads((out / "manifest.json").read_text())
     assert manifest["particlegan"] == "0.17.0"
-    assert manifest["geometry"]["spectral_norm"] is True
+    assert manifest["formulation"] == "particle-joint2-r16-v1"
+    assert manifest["geometry"]["spectral_norm"] == "fixed-stateless"
+    assert manifest["geometry"]["shared_net"] is True
     assert end["network"]["particles"].shape == (256, 4)
     assert manifest["preset"] == "unified_v17"
     assert manifest["ema_decay"] is None
@@ -102,11 +104,15 @@ def test_vibe_game_resumes_unified_v17_exactly(monkeypatch):
     assert not runtime.mixer.adapters and not runtime.mixer.handles
 
 
-def test_native_paired_raw_union_and_full_unet_placement(tmp_path, monkeypatch):
+@pytest.mark.parametrize("profile", ["joint2", "anima_v2"])
+def test_native_paired_raw_union_and_full_unet_placement(tmp_path, monkeypatch, profile):
+    # Fresh fits export joint2; archived anima-2b-v2 (cycle28) RAWs keep loading beside them.
+    from importlib import import_module
     from particle_slider_merging.task import merge as run_merge
     from illustrious_sliders import merging
-    from particle_sliders.anima_v2 import geometry
     from types import SimpleNamespace
+    source_profile = import_module(f"particle_sliders.{profile}")
+    geometry = source_profile.geometry
 
     def attention():
         m = nn.Module()
@@ -126,14 +132,17 @@ def test_native_paired_raw_union_and_full_unet_placement(tmp_path, monkeypatch):
     runtime.mixer = Mixer(runtime.block)
     monkeypatch.setattr(merging, "_full_layout", lambda: unet)
     path = tmp_path / "raw.safetensors"
-    trained = merging.PairedAdapter(unet)
+    trained = merging.PairedAdapter(unet, formulation=None if profile == "joint2" else source_profile.PROFILE)
+    assert trained.formulation == source_profile.PROFILE
     with torch.no_grad():
         for branch in trained.branches:
             branch.up.weight.normal_()
     trained.export(path, normalization=dict(profile=merging.RAW_PROFILE, ema_decay=None),
                    manifest_hash="c"*64, step=1, model_identity=runtime.identity)
     assert merging._metadata(path)["architecture"] == geometry()
+    assert merging._metadata(path)["format"] == (merging.JOINT2_FORMAT if profile == "joint2" else merging.PAIRED_FORMAT)
     runtime.load_raw(path)
+    assert runtime.mixer.adapters["slider"].formulation == source_profile.PROFILE
     assert runtime.block is unet and len(runtime.mixer.handles) == 8
     x = torch.rand(2,4)
     with runtime.mixer.scales({"slider":1}):

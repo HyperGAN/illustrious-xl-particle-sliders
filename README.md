@@ -13,7 +13,7 @@ illustrious-xl-particle-sliders train ./models/illustrious 'an adult navigator i
 illustrious-xl-particle-sliders render ./models/illustrious 'an adult navigator in a blue jacket on a ship deck' result.png --adapter ./trial/RAW1.safetensors --strength 1
 ```
 
-Training captures two frozen epsilon targets along the plain prompt’s trajectory. Fresh prompt-pair and Vibe fits use `anima-2b-v2` on all 560 U-Net attention Q/K/V/output projections, with rank 16, alpha 8, a shared 256 × 4 particle bank and a width-96 branch. The spectral-normalized width-128 critic compares candidate and target against the same neutral epsilon field at each position. Training uses `unified_v17` on ParticleGAN 0.17.0, sigma 0.15, batch two and RAW weights. Historical rank-eight mid-block RAW files retain their original loader. Resume historical FULLs in their recorded runtime. The output directory must be new. It contains teacher fields, an initialization receipt, full game states, a RAW adapter, a prompt and schedule manifest, and matched images. Use the same seed, size and step count for replay. Defaults are seed 31, 768 px, 20 steps and CFG 5.
+Training captures two frozen epsilon targets along the plain prompt’s trajectory. Fresh prompt-pair and Vibe fits use `particle-joint2-r16-v1`, the current leaderboard winner, on all 560 U-Net attention Q/K/V/output projections: rank 16, alpha 8, a shared 256 × 4 particle bank and one shared width-384 mixing net. The joint2 critic reads each [candidate, target, neutral] epsilon triplet per position in one width-128 spectrally normalized encoder and scores `0.5 * (J(c, t, n) - J(t, c, n))`, mean-pooled, so the target itself scores exactly zero. Training uses Particle Sliders Core 0.17.0 and `unified_v17` on ParticleGAN 0.17.0, sigma 0.15, batch two and RAW weights. Archived `anima-2b-v2` (cycle28) RAW files and historical rank-eight mid-block RAW files retain their original loaders. Resume historical FULLs in their recorded runtime. The output directory must be new. It contains teacher fields, an initialization receipt, full game states, a RAW adapter, a prompt and schedule manifest, and matched images. Use the same seed, size and step count for replay. Defaults are seed 31, 768 px, 20 steps and CFG 5.
 
 Rendering accepts `--step-gains` as a JSON array with one multiplier per Euler interval. The PNG records the native sigmas and resolved strengths. Omit the adapter for the baseline.
 
@@ -21,7 +21,7 @@ Rendering accepts `--step-gains` as a JSON array with one multiplier per Euler i
 
 Zero-output initialization reproduced both frozen baseline fields exactly. After one update, the maximum absolute epsilon change was 0.0234375 at interval index 5 and 0.037109375 at index 15. A fresh process loaded the RAW and reproduced both OFF and ON PNGs byte for byte.
 
-The two held-out subjects kept their original outfits under constant, early and late strength. The unattended Pirate Captain fit below completed a separate 448-update run using 17 qualified scenes. [Measured proof and samples](evidence/README.md)
+The two held-out subjects kept their original outfits under constant, early and late strength. The unattended Pirate Captain fit below completed a separate 448-update run using 17 qualified scenes. [Measured proof and samples](evidence/README.md). These runs predate the joint2 port and used earlier profiles.
 
 
 ### Train a visual effect slider
