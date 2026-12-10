@@ -25,9 +25,9 @@ PAIRED_FORMATS = (JOINT2_FORMAT, PAIRED_FORMAT)
 
 
 def _paired_profile(key):
-    """The core profile module for a paired RAW format or a formulation stamp."""
-    from particle_sliders import anima_v2, joint2
-    profiles = {JOINT2_FORMAT: joint2, joint2.PROFILE: joint2, PAIRED_FORMAT: anima_v2, anima_v2.PROFILE: anima_v2}
+    """The core paired profile for a paired RAW format or a formulation stamp."""
+    from particle_sliders.paired_profiles import ARCHIVED, FRESH, PROFILES
+    profiles = {JOINT2_FORMAT: PROFILES[FRESH], PAIRED_FORMAT: PROFILES[ARCHIVED], **PROFILES}
     if key not in profiles:
         raise ValueError(f"Unknown Illustrious paired formulation {key!r}")
     return profiles[key]
@@ -36,23 +36,20 @@ def _paired_profile(key):
 class PairedAdapter(nn.Module):
     def __init__(self, block, *, formulation=None):
         super().__init__()
-        from particle_sliders import joint2
-        from particle_sliders.anima_v2 import Cycle28Branch
-        profile = _paired_profile(joint2.PROFILE if formulation is None else formulation)
-        self.formulation = profile.PROFILE
+        from particle_sliders.paired_profiles import FRESH
+        profile = _paired_profile(FRESH if formulation is None else formulation)
+        self.formulation = profile.name
         layers = [(name, module) for name, module in block.named_modules()
                   if isinstance(module, nn.Linear) and name.endswith(("to_q", "to_k", "to_v", "to_out.0"))]
         if not layers:
             raise ValueError("No native Illustrious attention projections")
         self.names = [name for name, _ in layers]
-        self.particles = profile.shared_particles()
-        if profile is joint2:
-            # One shared mixing net for every branch, owned and saved here once.
-            self.net = joint2.shared_net()
-            self.branches = nn.ModuleList(joint2.SharedNetBranch(layer.in_features, layer.out_features, self.net)
-                                          for _, layer in layers)
-        else:
-            self.branches = nn.ModuleList(Cycle28Branch(layer.in_features, layer.out_features) for _, layer in layers)
+        self.particles, net = profile.bank()
+        if net is not None:
+            # joint2: one shared mixing net for every branch, owned and saved here once.
+            self.net = net
+        self.branches = nn.ModuleList(profile.new_branch(layer.in_features, layer.out_features, net)
+                                      for _, layer in layers)
 
     @property
     def format(self):
@@ -114,7 +111,7 @@ def load_leaf(path, block, *, identity=RUNTIME_IDENTITY):
     expected = [dict(profile=p, ema_decay=None) for p in _RAW_PROFILES]
     if paired:
         profile = _paired_profile(meta["format"])
-        expected += [dict(profile=RAW_PROFILE, ema_decay=None, formulation=profile.PROFILE, geometry=profile.geometry())]
+        expected += [dict(profile=RAW_PROFILE, ema_decay=None, formulation=profile.name, geometry=profile.geometry())]
     if (meta.get("model_identity") != identity or meta.get("weights") != "live"
             or meta.get("normalization") not in expected):
         raise ValueError("expected an Illustrious-XL v2.0 RAW adapter")
@@ -122,7 +119,7 @@ def load_leaf(path, block, *, identity=RUNTIME_IDENTITY):
         # Historical mid-block RAWs only; lumen_studio.particles checks its own stamp on import.
         from lumen_studio.particles import ParticleAdapter
     with torch.random.fork_rng(devices=[]):
-        adapter = PairedAdapter(block, formulation=profile.PROFILE) if paired else ParticleAdapter(block)
+        adapter = PairedAdapter(block, formulation=profile.name) if paired else ParticleAdapter(block)
     if paired:
         from lumen_studio.checkpoint_validation import validated_tensor_state
         from safetensors.torch import load_file

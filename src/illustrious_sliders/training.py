@@ -10,15 +10,14 @@ from pathlib import Path
 import torch
 from torch import nn
 from particle_sliders.engine import ConditionalParticleGAN
-from particle_sliders.field_critic import FieldCritic, seed_initialization_rng
+from particle_sliders.field_critic import FieldCritic
 from particle_sliders.initialization import ComponentInitialization, initialize_fresh_components
 from particlegan import init as pg_init
 
 from .runtime import RAW_PROFILE
 from .merging import PairedAdapter
-from particle_sliders import anima_v2
-from particle_sliders.joint2 import (PG_VERSION, PRESET, PROFILE, RESPONSE_SCALE, SIGMA, JointComparatorCritic,
-                                     geometry, initialize_fresh, pair_condition)
+from particle_sliders.joint2 import PG_VERSION, PRESET, PROFILE, RESPONSE_SCALE, SIGMA, geometry
+from particle_sliders.paired_profiles import ARCHIVED, paired_conditions, paired_profile, seeded
 
 
 @dataclass(frozen=True)
@@ -75,29 +74,28 @@ def game_for(runtime, rows, conditions, *, seed, horizon, initial=None, override
         raise ValueError("Illustrious-XL requires RAW weights and ema_decay=None")
     if runtime.mixer.adapters:
         raise ValueError("training needs an unmodified native runtime")
-    # Fresh fits train the joint2 winner; archived anima-2b-v2 (cycle28) FULLs still resume.
-    if formulation not in (PROFILE, anima_v2.PROFILE, None):
+    # Fresh fits train the joint2 winner; archived anima-2b-v2 (cycle28) FULLs resume on the revision that wrote them.
+    if formulation not in (PROFILE, ARCHIVED, None):
         raise ValueError(f"Unknown Illustrious training formulation {formulation}")
     paired = formulation is not None
-    joint = formulation == PROFILE
     if paired and version("particlegan") != PG_VERSION:
         raise ValueError(f"Illustrious paired training requires stock ParticleGAN {PG_VERSION}")
     runtime.select_block(runtime.projection_block(paired))
     devices = [runtime.device.index or 0] if runtime.device.type == "cuda" else []
-    with torch.random.fork_rng(devices=devices):
-        seed_initialization_rng(seed, devices)
+    with seeded(seed, devices):
         if paired:
+            profile = paired_profile(formulation)
             adapter = PairedAdapter(runtime.block, formulation=formulation).to(runtime.device)
-            critic = (JointComparatorCritic(4) if joint else anima_v2.PairedFormCritic(4)).to(runtime.device)
+            critic = profile.critic(4).to(runtime.device)
         else:
             # Historical mid-block line only; lumen_studio.particles checks its own stamp on import.
             from lumen_studio.particles import ParticleAdapter
             adapter = ParticleAdapter(runtime.block).to(runtime.device)
             critic = FieldCritic(4, conditions.shape[-1]).to(runtime.device)
         if initial is None and paired:
-            fresh = initialize_fresh if joint else anima_v2.initialize_fresh
-            initialization = fresh(adapter, critic, particles=adapter.particles, seed=seed,
-                                   cohort_id=f"illustrious-v2-{seed}", source_identity=runtime.identity)
+            initialization = profile.module.initialize_fresh(adapter, critic, particles=adapter.particles, seed=seed,
+                                                             cohort_id=f"illustrious-v2-{seed}",
+                                                             source_identity=runtime.identity)
         elif initial is None:
             initialization = _initialize(adapter, critic, seed, runtime.identity)
         else:
@@ -109,13 +107,9 @@ def game_for(runtime, rows, conditions, *, seed, horizon, initial=None, override
         engine = ConditionalParticleGAN
         options = {}
         if paired:
-            if joint:
-                from particle_sliders.joint2_game import Joint2Game as engine
-            else:
-                from particle_sliders.anima_v2_game import AnimaV2Game as engine
+            engine = profile.game
             options.update(response_scale=RESPONSE_SCALE, sigma=SIGMA)
-            conditions = None if callable(getattr(rows, "conditions", None)) else torch.cat([
-                pair_condition(row.target, row.neutral) for row in rows])
+            conditions = None if callable(getattr(rows, "conditions", None)) else paired_conditions(rows)
         game = engine(
             NativeResponse(runtime, adapter), rows, critic, conditions=conditions,
             particles=adapter.particles, preset=PRESET, seed=seed, total_steps=horizon,
