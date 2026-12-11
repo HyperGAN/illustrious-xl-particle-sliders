@@ -5,9 +5,11 @@ from PIL import Image
 import torch
 from torch import nn
 
-from lumen_studio.particles import Mixer, ParticleAdapter
+from lumen_studio.particles import Mixer
+from particle_sliders import joint2
 from particle_sliders_vibe import image_run, image_workflow, read_json, write_json
 from illustrious_sliders import cli, vibe
+from illustrious_sliders.merging import PairedAdapter
 
 
 class FixtureReader:
@@ -33,10 +35,11 @@ def test_public_vibe_requires_heldout_gain_before_export(tmp_path, monkeypatch, 
     mixer = Mixer(block)
     identity = {"model": "CPU fixture"}
     raw = tmp_path / "RAW448.safetensors"
-    ParticleAdapter(block).export(
+    PairedAdapter(block).export(
         raw,
         model_identity=identity,
-        normalization={"profile": vibe.VibeHost.raw_profile, "ema_decay": None},
+        normalization={"profile": vibe.VibeHost.raw_profile, "ema_decay": None,
+                       "formulation": joint2.PROFILE, "geometry": joint2.geometry()},
         manifest_hash="a" * 64,
         step=448,
     )
@@ -62,7 +65,7 @@ def test_public_vibe_requires_heldout_gain_before_export(tmp_path, monkeypatch, 
 
     splits = ("search", "ranking", "confirmation")
     grid = {s: [{"id": s, "neutral": s, "seed": i}] for i, s in enumerate(splits)}
-    monkeypatch.setattr(image_run, "author_grid", lambda *args: grid)
+    monkeypatch.setattr(image_run, "author_grid", lambda *args, seed: grid)
     monkeypatch.setattr(image_workflow, "collect", lambda run: {"kept": {}})
     monkeypatch.setattr(image_workflow, "train", lambda run, shards, reader: image_run.pin(raw))
     monkeypatch.delenv("NANOGPT_API_KEY", raising=False)
