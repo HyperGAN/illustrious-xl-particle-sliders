@@ -65,7 +65,7 @@ def test_public_vibe_requires_heldout_gain_before_export(tmp_path, monkeypatch, 
 
     splits = ("search", "ranking", "confirmation")
     grid = {s: [{"id": s, "neutral": s, "seed": i}] for i, s in enumerate(splits)}
-    monkeypatch.setattr(image_run, "author_grid", lambda *args, seed: grid)
+    monkeypatch.setattr(image_run, "author_grid", lambda *args, **kwargs: grid)
     monkeypatch.setattr(image_workflow, "collect", lambda run: {"kept": {}})
     monkeypatch.setattr(image_workflow, "train", lambda run, shards, reader: image_run.pin(raw))
     monkeypatch.delenv("NANOGPT_API_KEY", raising=False)
