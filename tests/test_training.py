@@ -43,7 +43,7 @@ class TinySDXL(Runtime):
         return Image.new("RGB", (4, 4)), {"steps": steps}
 
 
-def test_cli_train_uses_unified_v17_and_exports_live_adapter(tmp_path, monkeypatch):
+def test_cli_train_uses_unified_v20_and_exports_live_adapter(tmp_path, monkeypatch):
     with torch.random.fork_rng(devices=[]):
         torch.manual_seed(42)
         runtime = TinySDXL()
@@ -55,14 +55,14 @@ def test_cli_train_uses_unified_v17_and_exports_live_adapter(tmp_path, monkeypat
     start = torch.load(out / "FULL0.pt", weights_only=True)
     end = torch.load(out / "FULL1.pt", weights_only=True)
     manifest = json.loads((out / "manifest.json").read_text())
-    assert manifest["particlegan"] == "0.17.0"
+    assert manifest["particlegan"] == "0.18.0"
     assert manifest["formulation"] == "particle-joint2-r16-v1"
     assert manifest["geometry"]["spectral_norm"] == "fixed-stateless"
     assert manifest["geometry"]["shared_net"] is True
     assert end["network"]["particles"].shape == (256, 4)
-    assert manifest["preset"] == "unified_v17"
+    assert manifest["preset"] == "unified_v20"
     assert manifest["ema_decay"] is None
-    assert end["config"]["recipe"]["critic_formulation"] == "unified_v17"
+    assert end["config"]["recipe"]["critic_formulation"] == "unified_v20"
     assert end["config"]["recipe"]["ema_decay"] == 0.
     assert end["completed_steps"] == 1
     assert _hash(start["network"]) != _hash(end["network"])
@@ -74,7 +74,7 @@ def test_cli_train_uses_unified_v17_and_exports_live_adapter(tmp_path, monkeypat
     assert RAW_PROFILE == vibe.VibeHost.raw_profile
 
 
-def test_vibe_game_resumes_unified_v17_exactly(monkeypatch):
+def test_vibe_game_resumes_unified_v20_exactly(monkeypatch):
     with torch.random.fork_rng(devices=[]):
         torch.manual_seed(42)
         runtime = TinySDXL()
@@ -141,6 +141,18 @@ def test_native_paired_raw_union_and_full_unet_placement(tmp_path, monkeypatch, 
                    manifest_hash="c"*64, step=1, model_identity=runtime.identity)
     assert merging._metadata(path)["architecture"] == geometry()
     assert merging._metadata(path)["format"] == (merging.JOINT2_FORMAT if profile == "joint2" else merging.PAIRED_FORMAT)
+    # Reconstruct a v17 file with the same tensor layout and check both parts of its stamp.
+    from safetensors.torch import load_file, save_file
+
+    older = tmp_path / "older.safetensors"
+    meta = merging._metadata(path)
+    meta["normalization"]["profile"] = "illustrious-xl-v2-unified-v17-epsilon"
+    save_file(load_file(path), older, metadata={"anima": json.dumps(meta)})
+    with pytest.raises(ValueError, match="geometry"):
+        merging.load_leaf(older, unet, identity=runtime.identity)
+    meta["architecture"]["preset"] = "unified_v17"
+    save_file(load_file(path), older, metadata={"anima": json.dumps(meta)})
+    assert merging.load_leaf(older, unet, identity=runtime.identity).formulation == source_profile.PROFILE
     runtime.load_raw(path)
     assert runtime.mixer.adapters["slider"].formulation == source_profile.PROFILE
     assert runtime.block is unet and len(runtime.mixer.handles) == 8
