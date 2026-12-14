@@ -4,6 +4,8 @@ Train and render a routed attention adapter for OnomaAI’s Illustrious-XL v2.0 
 
 ## Run
 
+For a 16-update prompt pair, see the [measured Modal settings](MEMORY.md#modal-prompt-pair-training) and [packaged launcher configuration](src/illustrious_sliders/modal-boxes.json).
+
 Use Python 3.11+ with a CUDA-enabled PyTorch installation and a BF16-capable GPU. A historical 768 px mid-block training run peaked at 12,278 MiB on an RTX A6000. The full-attention default has a separate memory profile. Install the pinned dependencies from the project metadata. [Resource measurements](MEMORY.md)
 
 ```sh
