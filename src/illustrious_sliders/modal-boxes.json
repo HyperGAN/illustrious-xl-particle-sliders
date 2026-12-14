@@ -1,0 +1,23 @@
+{
+  "schema": "particle-slider-modal-boxes-v1",
+  "profiles": {
+    "illustrious-xl-v2": {
+      "workload": {
+        "checkpoint_sha256": "c2a1a3eaa13d4c107dc7e00c3fe830cab427aa026362740ea094745b3422a331",
+        "trainer": "illustrious-prompt-pair",
+        "formulation": "particle-joint2-r16-v1",
+        "sampling_steps": 20,
+        "cfg": 5,
+        "size": 768,
+        "batch_size": 2,
+        "precision": "bf16",
+        "updates": 16
+      },
+      "box": {
+        "gpu": "A10",
+        "cpu": 1,
+        "memory": 4096
+      }
+    }
+  }
+}

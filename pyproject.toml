@@ -24,4 +24,4 @@ illustrious-xl-v2 = "illustrious_sliders.merging:merge"
 illustrious-xl-particle-sliders = "illustrious_sliders.cli:main"
 
 [tool.setuptools.package-data]
-illustrious_sliders = ["config-hashes.json", "unet-config.json"]
+illustrious_sliders = ["config-hashes.json", "unet-config.json", "modal-boxes.json"]
