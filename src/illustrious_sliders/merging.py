@@ -13,9 +13,11 @@ from safetensors import safe_open
 from .model import IDENTITY
 
 MODEL = "illustrious-xl-v2"
-RAW_PROFILE = "illustrious-xl-v2-unified-v20-epsilon"
+RAW_PROFILE = "illustrious-xl-v2-unified-v21-epsilon"
+_V20_RAW_PROFILE = "illustrious-xl-v2-unified-v20-epsilon"
 _V17_RAW_PROFILE = "illustrious-xl-v2-unified-v17-epsilon"
-_RAW_PROFILES = (RAW_PROFILE, _V17_RAW_PROFILE, "illustrious-xl-v2-empf-epsilon")
+_PAIRED_RELEASE = {RAW_PROFILE: "0.19.1", _V20_RAW_PROFILE: "0.18.1", _V17_RAW_PROFILE: "0.17.0"}
+_RAW_PROFILES = (*_PAIRED_RELEASE, "illustrious-xl-v2-empf-epsilon")
 RUNTIME_IDENTITY = dict(IDENTITY, unet_dtype="bfloat16", clip_dtype="float16", vae_dtype="float32")
 
 
@@ -115,9 +117,10 @@ def load_leaf(path, block, *, identity=RUNTIME_IDENTITY):
         normalization = meta.get("normalization")
         label = normalization.get("profile") if isinstance(normalization, dict) else None
         # Both the native paired writer and Vibe bind this label to the trainer.
-        geometry = profile.geometry() if label == RAW_PROFILE else profile.geometry(pg_version="0.17.0")
-        if label in (RAW_PROFILE, _V17_RAW_PROFILE):
-            expected.append(dict(profile=label, ema_decay=None, formulation=profile.name, geometry=geometry))
+        if not isinstance(label, str) or label not in _PAIRED_RELEASE:
+            raise ValueError("Unknown Illustrious paired RAW profile")
+        geometry = profile.geometry(pg_version=_PAIRED_RELEASE[label])
+        expected.append(dict(profile=label, ema_decay=None, formulation=profile.name, geometry=geometry))
     if (meta.get("model_identity") != identity or meta.get("weights") != "live"
             or meta.get("normalization") not in expected):
         raise ValueError("expected an Illustrious-XL v2.0 RAW adapter")

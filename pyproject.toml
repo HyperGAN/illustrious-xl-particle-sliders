@@ -8,10 +8,10 @@ version = "0.1.0"
 description = "CUDA image sliders for OnomaAI Illustrious-XL v2.0 Stable"
 requires-python = ">=3.11"
 dependencies = [
-  "particle-sliders-vibe[image] @ git+https://github.com/HyperGAN/particle-sliders.git@173af95a179139a791229c451ffcbcc7a5fff4aa#subdirectory=packages/particle-sliders-vibe",
-  "anima-particle-sliders @ git+https://github.com/HyperGAN/anima-particle-sliders.git@138b3ca3b226085a69145e8c5ea33e089d7aa397",
-  "particle-sliders-core @ git+https://github.com/HyperGAN/particle-sliders.git@9e3a89867cf98109c0cc8e8ef7800449697bfdd9#subdirectory=packages/particle-sliders-core",
-  "particlegan==0.18.1", "torch>=2.13,<3", "diffusers==0.38.0", "transformers==4.57.6",
+  "particle-sliders-vibe[image] @ git+https://github.com/HyperGAN/particle-sliders.git@344f5db6a8736da69a6b3c56d0d1bf106ec6ae2d#subdirectory=packages/particle-sliders-vibe",
+  "anima-particle-sliders @ git+https://github.com/HyperGAN/anima-particle-sliders.git@206552d732b31cab376cc6cdae3d0e5ed6c1cbbc",
+  "particle-sliders-core @ git+https://github.com/HyperGAN/particle-sliders.git@a1ab4166d6078fa08e5438cf2d18b1392e951bff#subdirectory=packages/particle-sliders-core",
+  "particlegan==0.19.1", "torch>=2.13,<3", "diffusers==0.38.0", "transformers==4.57.6",
   "accelerate>=1.12,<2", "huggingface-hub>=0.34,<1", "Pillow", "safetensors",
 ]
 [project.optional-dependencies]
