@@ -13,10 +13,16 @@ from safetensors import safe_open
 from .model import IDENTITY
 
 MODEL = "illustrious-xl-v2"
-RAW_PROFILE = "illustrious-xl-v2-unified-v21-epsilon"
+RAW_PROFILE = "illustrious-xl-v2-unified-v22-epsilon"
+_V21_RAW_PROFILE = "illustrious-xl-v2-unified-v21-epsilon"
 _V20_RAW_PROFILE = "illustrious-xl-v2-unified-v20-epsilon"
 _V17_RAW_PROFILE = "illustrious-xl-v2-unified-v17-epsilon"
-_PAIRED_RELEASE = {RAW_PROFILE: "0.19.1", _V20_RAW_PROFILE: "0.18.1", _V17_RAW_PROFILE: "0.17.0"}
+_PAIRED_RELEASE = {
+    RAW_PROFILE: "0.20.0",
+    _V21_RAW_PROFILE: "0.19.1",
+    _V20_RAW_PROFILE: "0.18.1",
+    _V17_RAW_PROFILE: "0.17.0",
+}
 _RAW_PROFILES = (*_PAIRED_RELEASE, "illustrious-xl-v2-empf-epsilon")
 RUNTIME_IDENTITY = dict(IDENTITY, unet_dtype="bfloat16", clip_dtype="float16", vae_dtype="float32")
 

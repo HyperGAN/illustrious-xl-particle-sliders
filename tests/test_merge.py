@@ -14,7 +14,7 @@ from illustrious_sliders.runtime import Runtime
 @pytest.mark.parametrize("profile", ["particle-joint2-r16-v1", "anima-2b-v2"])
 @pytest.mark.parametrize("release,label", [
     ("0.17.0", "unified-v17"), ("0.18.0", "unified-v20"), ("0.18.1", "unified-v20"),
-    ("0.19.0", "unified-v21"), ("0.19.1", "unified-v21"),
+    ("0.19.0", "unified-v21"), ("0.19.1", "unified-v21"), ("0.20.0", "unified-v22"),
 ])
 def test_paired_raw_replays_only_its_recorded_geometry(tmp_path, profile, release, label):
     from safetensors.torch import save_file
@@ -37,7 +37,7 @@ def test_paired_raw_replays_only_its_recorded_geometry(tmp_path, profile, releas
         loaded = merging.load_leaf(path, block)
         for key, value in adapter.state_dict().items():
             assert torch.equal(loaded.state_dict()[key], value)
-    meta["architecture"] = dict(geometry, preset="unified_v20" if label != "unified-v20" else "unified_v21")
+    meta["architecture"] = dict(geometry, preset="unified_v21" if label != "unified-v21" else "unified_v22")
     save_file(adapter.state_dict(), path, metadata={"anima": json.dumps(meta)})
     with pytest.raises(ValueError, match="geometry"):
         merging.load_leaf(path, block)
