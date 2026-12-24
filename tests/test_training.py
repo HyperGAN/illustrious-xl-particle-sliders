@@ -43,7 +43,7 @@ class TinySDXL(Runtime):
         return Image.new("RGB", (4, 4)), {"steps": steps}
 
 
-def test_cli_train_uses_unified_v21_and_exports_live_adapter(tmp_path, monkeypatch):
+def test_cli_train_uses_unified_v22_and_exports_live_adapter(tmp_path, monkeypatch):
     with torch.random.fork_rng(devices=[]):
         torch.manual_seed(42)
         runtime = TinySDXL()
@@ -55,14 +55,14 @@ def test_cli_train_uses_unified_v21_and_exports_live_adapter(tmp_path, monkeypat
     start = torch.load(out / "FULL0.pt", weights_only=True)
     end = torch.load(out / "FULL1.pt", weights_only=True)
     manifest = json.loads((out / "manifest.json").read_text())
-    assert manifest["particlegan"] == "0.19.1"
+    assert manifest["particlegan"] == "0.20.0"
     assert manifest["formulation"] == "particle-joint2-r16-v1"
     assert manifest["geometry"]["spectral_norm"] == "fixed-stateless"
     assert manifest["geometry"]["shared_net"] is True
     assert end["network"]["particles"].shape == (256, 4)
-    assert manifest["preset"] == "unified_v21"
+    assert manifest["preset"] == "unified_v22"
     assert manifest["ema_decay"] is None
-    assert end["config"]["recipe"]["critic_formulation"] == "unified_v21"
+    assert end["config"]["recipe"]["critic_formulation"] == "unified_v22"
     assert end["config"]["recipe"]["ema_decay"] == 0.
     assert end["completed_steps"] == 1
     assert _hash(start["network"]) != _hash(end["network"])
@@ -71,10 +71,10 @@ def test_cli_train_uses_unified_v21_and_exports_live_adapter(tmp_path, monkeypat
 
     runtime.load_raw(out / "RAW1.safetensors")
     assert _hash(runtime.mixer.adapters["slider"].state_dict()) == _hash(end["network"])
-    assert RAW_PROFILE == vibe.VibeHost.raw_profile == "illustrious-xl-v2-unified-v21-epsilon"
+    assert RAW_PROFILE == vibe.VibeHost.raw_profile == "illustrious-xl-v2-unified-v22-epsilon"
 
 
-def test_vibe_game_resumes_unified_v21_exactly(monkeypatch):
+def test_vibe_game_resumes_unified_v22_exactly(monkeypatch):
     with torch.random.fork_rng(devices=[]):
         torch.manual_seed(42)
         runtime = TinySDXL()
