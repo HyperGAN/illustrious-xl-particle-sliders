@@ -17,7 +17,7 @@ class Runtime:
         root = verify(root)
         self.pipe = StableDiffusionXLPipeline.from_single_file(
             str(root / FILENAME), config=str(root / "sdxl-config"), local_files_only=True,
-            torch_dtype=torch.float16, add_watermarker=False,
+            dtype=torch.float16, add_watermarker=False,
         ).to(self.device)
         self.pipe.set_progress_bar_config(disable=True)
         for name in ("unet", "text_encoder", "text_encoder_2", "vae"):
