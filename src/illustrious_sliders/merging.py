@@ -18,7 +18,7 @@ _V21_RAW_PROFILE = "illustrious-xl-v2-unified-v21-epsilon"
 _V20_RAW_PROFILE = "illustrious-xl-v2-unified-v20-epsilon"
 _V17_RAW_PROFILE = "illustrious-xl-v2-unified-v17-epsilon"
 _PAIRED_RELEASE = {
-    RAW_PROFILE: "0.20.0",
+    RAW_PROFILE: "0.20.1",
     _V21_RAW_PROFILE: "0.19.1",
     _V20_RAW_PROFILE: "0.18.1",
     _V17_RAW_PROFILE: "0.17.0",
