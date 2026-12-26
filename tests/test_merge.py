@@ -1,4 +1,6 @@
 """Exercise signed leaf routing and fail-closed cohort selection without a CUDA model."""
+import json
+
 import pytest
 import torch
 from torch import nn
@@ -7,6 +9,38 @@ from particle_slider_merging.task import merge as run_merge
 
 from illustrious_sliders import merging
 from illustrious_sliders.runtime import Runtime
+
+
+@pytest.mark.parametrize("profile", ["particle-joint2-r16-v1", "anima-2b-v2"])
+@pytest.mark.parametrize("release,label", [
+    ("0.17.0", "unified-v17"), ("0.18.0", "unified-v20"), ("0.18.1", "unified-v20"),
+    ("0.19.0", "unified-v21"), ("0.19.1", "unified-v21"), ("0.20.0", "unified-v22"),
+])
+def test_paired_raw_replays_only_its_recorded_geometry(tmp_path, profile, release, label):
+    from safetensors.torch import save_file
+    from particle_sliders.paired_profiles import paired_profile
+
+    block = nn.Module()
+    block.to_q = nn.Linear(8, 6, bias=False)
+    adapter = merging.PairedAdapter(block, formulation=profile)
+    with torch.no_grad():
+        adapter.branches[0].up.weight.normal_()
+    geometry = paired_profile(profile).geometry(pg_version=release)
+    normalization = dict(profile=f"illustrious-xl-v2-{label}-epsilon", ema_decay=None)
+    meta = dict(format=adapter.format, architecture=geometry, targets=adapter.names, weights="live",
+                model_identity=merging.RUNTIME_IDENTITY, normalization=normalization)
+    path = tmp_path / "paired.safetensors"
+    for extended in (False, True):
+        if extended:
+            normalization.update(formulation=profile, geometry=geometry)
+        save_file(adapter.state_dict(), path, metadata={"anima": json.dumps(meta)})
+        loaded = merging.load_leaf(path, block)
+        for key, value in adapter.state_dict().items():
+            assert torch.equal(loaded.state_dict()[key], value)
+    meta["architecture"] = dict(geometry, preset="unified_v21" if label != "unified-v21" else "unified_v22")
+    save_file(adapter.state_dict(), path, metadata={"anima": json.dumps(meta)})
+    with pytest.raises(ValueError, match="geometry"):
+        merging.load_leaf(path, block)
 
 
 def test_signed_native_merge_keeps_source_clouds_and_reloads_through_runtime(tmp_path, monkeypatch):
