@@ -14,7 +14,7 @@ from illustrious_sliders.runtime import Runtime
 @pytest.mark.parametrize("profile", ["particle-joint2-r16-v1", "anima-2b-v2"])
 @pytest.mark.parametrize("release,label", [
     ("0.17.0", "unified-v17"), ("0.18.0", "unified-v20"), ("0.18.1", "unified-v20"),
-    ("0.19.0", "unified-v21"), ("0.19.1", "unified-v21"), ("0.20.0", "unified-v22"),
+    ("0.19.0", "unified-v21"), ("0.19.1", "unified-v21"), ("0.20.0", "unified-v22"), ("0.20.1", "unified-v22"),
 ])
 def test_paired_raw_replays_only_its_recorded_geometry(tmp_path, profile, release, label):
     from safetensors.torch import save_file
