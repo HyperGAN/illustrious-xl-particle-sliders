@@ -38,6 +38,7 @@ def main(argv=None, *, provider=None):
         command.add_argument("--steps", type=int, default=20)
     train.add_argument("--treatment", required=True)
     train.add_argument("--updates", type=int, default=1)
+    train.add_argument("--export-policy", choices=("paired-up-v2", "raw"), default="paired-up-v2")
     draw.add_argument("--adapter")
     draw.add_argument("--strength", type=float)
     draw.add_argument("--step-gains", type=json.loads)
@@ -51,7 +52,8 @@ def main(argv=None, *, provider=None):
     profile = dict(seed=args.seed, size=args.size, steps=args.steps)
     if args.command == "train":
         from .training import fit
-        return fit(runtime, args.prompt, args.treatment, args.output, updates=args.updates, **profile)
+        return fit(runtime, args.prompt, args.treatment, args.output, updates=args.updates,
+                   export_policy=args.export_policy, **profile)
     if args.adapter:
         runtime.load_raw(args.adapter)
     strength = float(bool(args.adapter)) if args.strength is None else args.strength

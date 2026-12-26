@@ -1,7 +1,7 @@
 """Fit full-attention paired or historical mid-block adapters to native SDXL epsilon fields."""
 from contextlib import contextmanager
 from dataclasses import dataclass
-from hashlib import sha256
+from hashlib import file_digest, sha256
 import json
 from importlib.metadata import version
 import math
@@ -10,6 +10,7 @@ from pathlib import Path
 import torch
 from torch import nn
 from particle_sliders.engine import ConditionalParticleGAN
+from particle_sliders.export_v2 import EXPORT_V2, RAW, export_weights, write_receipt
 from particle_sliders.field_critic import FieldCritic
 from particle_sliders.initialization import ComponentInitialization, initialize_fresh_components
 from particlegan import init as pg_init
@@ -122,7 +123,10 @@ def game_for(runtime, rows, conditions, *, seed, horizon, initial=None, override
         runtime.mixer.close()
 
 
-def fit(runtime, plain, treatment, out, *, seed=31, size=768, steps=20, updates=1, ema_decay=None):
+def fit(runtime, plain, treatment, out, *, seed=31, size=768, steps=20, updates=1, ema_decay=None,
+        export_policy=EXPORT_V2):
+    if export_policy not in (EXPORT_V2, RAW):
+        raise ValueError("Expected paired-up-v2 or raw export policy")
     if ema_decay is not None:
         raise ValueError("Illustrious-XL requires RAW weights and ema_decay=None")
     if runtime.mixer.adapters:
@@ -146,7 +150,7 @@ def fit(runtime, plain, treatment, out, *, seed=31, size=768, steps=20, updates=
     image.save(out / "OFF.png")
     manifest = dict(model=runtime.identity, plain=plain, treatment=treatment, seed=seed, schedule=schedule,
                     positions=positions, updates=updates, ema_decay=None, preset=PRESET, geometry=geometry(), formulation=PROFILE,
-                    particlegan=version("particlegan"))
+                    particlegan=version("particlegan"), export_policy=export_policy)
     manifest_bytes = json.dumps(manifest, indent=2, allow_nan=False).encode()
     (out / "manifest.json").write_bytes(manifest_bytes)
     _save([vars(row) for row in rows], out / "teachers.pt")
@@ -163,17 +167,25 @@ def fit(runtime, plain, treatment, out, *, seed=31, size=768, steps=20, updates=
         _save(game.state_dict(), out / "FULL0.pt")
         for step in range(1, updates + 1):
             metrics = game.step()
-            _save(game.state_dict(), out / f"FULL{step}.pt")
-            adapter.export(out / f"RAW{step}.safetensors", model_identity=runtime.identity,
-                           normalization=dict(profile=RAW_PROFILE, ema_decay=None),
-                           manifest_hash=sha256(manifest_bytes).hexdigest(), step=step)
+            full = out / f"FULL{step}.pt"
+            _save(game.state_dict(), full)
+            raw = out / f"RAW{step}.safetensors"
+            # Both sampled time positions belong to the same prompt.
+            with export_weights(game, policy=export_policy, groups=[0] * len(rows)) as receipt:
+                adapter.export(raw, model_identity=runtime.identity,
+                               normalization=dict(profile=RAW_PROFILE, ema_decay=None),
+                               manifest_hash=sha256(manifest_bytes).hexdigest(), step=step)
+                if step == updates:
+                    delta = [float((game.evaluate(i) - field).abs().max()) for i, field in enumerate(before)]
+                    image, schedule = runtime.render(plain, seed, size=size, steps=steps, strength=1.)
+            if export_policy == EXPORT_V2:
+                with full.open("rb") as stream:
+                    write_receipt(raw, dict(receipt, training_sha256=file_digest(stream, "sha256").hexdigest()))
             with (out / "updates.jsonl").open("a") as f:
                 f.write(json.dumps(metrics, allow_nan=False) + "\n")
-        delta = [float((game.evaluate(i) - field).abs().max()) for i, field in enumerate(before)]
         calls = game.opt_d.record.calls
         if not all(math.isfinite(v) and v > 0 for v in delta) or calls != updates:
             raise RuntimeError("expected finite trained responses and one regularizer call per update")
-        image, schedule = runtime.render(plain, seed, size=size, steps=steps, strength=1.)
         image.save(out / "ON.png")
         (out / "response.json").write_text(json.dumps(dict(updates=game.completed_steps, zero_output_equal=True,
             response_shape=list(rows[0].target.shape), target_positions=positions, max_abs_ON_minus_OFF=delta,

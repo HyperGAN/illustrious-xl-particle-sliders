@@ -43,18 +43,29 @@ class TinySDXL(Runtime):
         return Image.new("RGB", (4, 4)), {"steps": steps}
 
 
-def test_cli_train_uses_unified_v22_and_exports_live_adapter(tmp_path, monkeypatch):
+@pytest.mark.parametrize("policy", ["paired-up-v2", "raw"])
+def test_cli_train_uses_unified_v22_and_exports_live_adapter(tmp_path, monkeypatch, policy):
+    from particle_sliders.export_v2 import verify_receipt
     with torch.random.fork_rng(devices=[]):
         torch.manual_seed(42)
         runtime = TinySDXL()
     base = _hash(runtime.block.state_dict())
     monkeypatch.setattr("illustrious_sliders.runtime.Runtime", lambda model: runtime)
+    observed = []
+    render = runtime.render
+    def capture(*args, **kwargs):
+        if kwargs.get("strength"):
+            observed.append(_hash(runtime.mixer.adapters["slider"].state_dict()))
+        return render(*args, **kwargs)
+    monkeypatch.setattr(runtime, "render", capture)
     out = tmp_path / "trained"
-    cli.main(["train", "fixture", "plain", str(out), "--treatment", "positive", "--steps", "2"])
+    flags = ["--export-policy", "raw"] if policy == "raw" else []
+    cli.main(["train", "fixture", "plain", str(out), "--treatment", "positive", "--steps", "2", *flags])
 
     start = torch.load(out / "FULL0.pt", weights_only=True)
     end = torch.load(out / "FULL1.pt", weights_only=True)
     manifest = json.loads((out / "manifest.json").read_text())
+    assert manifest["export_policy"] == policy
     assert manifest["particlegan"] == "0.20.1"
     assert manifest["formulation"] == "particle-joint2-r16-v1"
     assert manifest["geometry"]["spectral_norm"] == "fixed-stateless"
@@ -70,7 +81,15 @@ def test_cli_train_uses_unified_v22_and_exports_live_adapter(tmp_path, monkeypat
     assert not runtime.mixer.adapters and not runtime.mixer.handles
 
     runtime.load_raw(out / "RAW1.safetensors")
-    assert _hash(runtime.mixer.adapters["slider"].state_dict()) == _hash(end["network"])
+    loaded = runtime.mixer.adapters["slider"].state_dict()
+    assert observed == [_hash(loaded)]
+    if policy == "raw":
+        assert _hash(loaded) == _hash(end["network"])
+        assert not list(out.glob("*.export-v2.json"))
+    else:
+        receipt = verify_receipt(out / "RAW1.safetensors")
+        assert receipt["report"]["num_groups"] == 1
+        assert (_hash(loaded) == _hash(end["network"])) == (receipt["status"] == "identity")
     assert RAW_PROFILE == vibe.VibeHost.raw_profile == "illustrious-xl-v2-unified-v22-epsilon"
 
 

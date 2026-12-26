@@ -21,6 +21,14 @@ Rendering accepts `--step-gains` as a JSON array with one multiplier per Euler i
 
 ## Response proof
 
+The explicit `train` command defaults to `--export-policy paired-up-v2`.
+Each `RAW{step}.safetensors` export uses both frozen epsilon responses from
+the same prompt. This single-prompt run cannot estimate prompt-level
+cross-validation. Its `.export-v2.json` receipt records the available checks.
+`ON.png` and the final response measurements use the delivered adapter.
+`FULL{step}.pt` preserves the unmodified game. Use `--export-policy raw` to
+measure the original live adapter. The measurements below predate calibration.
+
 Zero-output initialization reproduced both frozen baseline fields exactly. After one update, the maximum absolute epsilon change was 0.0234375 at interval index 5 and 0.037109375 at index 15. A fresh process loaded the RAW and reproduced both OFF and ON PNGs byte for byte.
 
 The two held-out subjects kept their original outfits under constant, early and late strength. The unattended Pirate Captain fit below completed a separate 448-update run using 17 qualified scenes. [Measured proof and samples](evidence/README.md). These runs predate the joint2 port and used earlier profiles.
