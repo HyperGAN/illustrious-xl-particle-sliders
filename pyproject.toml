@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "illustrious-xl-particle-sliders"
-version = "0.1.0"
+version = "0.2.0"
 description = "CUDA image sliders for OnomaAI Illustrious-XL v2.0 Stable"
 requires-python = ">=3.11"
 dependencies = [
-  "particle-sliders-vibe[image] @ git+https://github.com/HyperGAN/particle-sliders.git@51825a6435ab1a4803fc091b138735025e3d1a54#subdirectory=packages/particle-sliders-vibe",
+  "particle-sliders-vibe[image] @ git+https://github.com/HyperGAN/particle-sliders.git@6a11333fa8a07b7438434d629e99a8b440c41286#subdirectory=packages/particle-sliders-vibe",
   "anima-particle-sliders @ git+https://github.com/HyperGAN/anima-particle-sliders.git@5d60cf9c23a221fba6ea3ccd4409dfbe7d840910",
   "particle-sliders-core @ git+https://github.com/HyperGAN/particle-sliders.git@8648327d94919549e57a06978dad1c800f3995f9#subdirectory=packages/particle-sliders-core",
   "particlegan==0.20.1", "torch>=2.13,<3", "diffusers==0.38.0", "transformers==4.57.6",

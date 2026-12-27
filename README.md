@@ -36,15 +36,46 @@ The two held-out subjects kept their original outfits under constant, early and 
 
 ### Train a visual effect slider
 
+Version 0.2.0 adds paired teacher review through [Vibe 0.5.0](https://github.com/HyperGAN/particle-sliders/blob/vibe-v0.5.0/docs/vibe.md#paired-teacher-review).
+Use a separate environment for Illustrious XL. It pins its own Diffusers
+and Transformers versions and the Anima adapter for historical RAW files.
+
 Provide a phrase such as `soft evening light` or `pirate captain`. The trainer
 compares three treatments per teaching scene and checks the effect, structure
-and consistency with the unedited image. At least 16 scenes must qualify within
-four seed rounds. The trainer captures the full response field on both native
+and consistency with the unedited image. It requests more scenes as needed
+until 16 qualify. The trainer captures the full response field on both native
 trajectories and checks rendered images during the 448-update EMPF fit.
 
 ```sh
 illustrious-xl-particle-sliders --vibe "soft evening light" --measure
 ```
+
+For an optional second look before training, start a fresh run with
+`--review-teachers`. The judge compares existing image pairs and can replace a
+weak example with a clearer one. Review adds judge calls and uses no extra
+renders. Open `teachers.html` to see which selections changed.
+
+```sh
+illustrious-xl-particle-sliders --model ./models/illustrious \
+  --vibe "soft evening light" --review-teachers --measure --output ./evening-reviewed
+```
+
+Repeat the command to resume. To end a paused review, append
+`--finish-review-early`. This keeps only replacements supported by saved
+answers and stops further review charges. Training and evaluation still
+incur their usual costs.
+
+A replacement needs both a clear rejection of the original (≤0.25) and
+a clearly approved edit (≥0.75). The edit may come from another scene
+but must retain its own matched subject, original, cue and seed. Review
+cannot add a scene twice or admit a failed image. These checks target
+teacher quality. Use the ranking and confirmation scores from `--measure`
+to assess each trained slider. Improvement on finished Illustrious XL
+images has yet to be established.
+
+For OpenAI judging, pass `--judge-provider openai` and set a budget
+with `--budget-usd`. Repeat the budget arguments on resume. The default
+NanoGPT judge does not support that ledger.
 
 The native model defaults to `/mnt/nvme/sliders/model-cache/illustrious-xl-v2.0`.
 Set `ILLUSTRIOUS_MODEL` or pass `--model` to override it. The default prompt
