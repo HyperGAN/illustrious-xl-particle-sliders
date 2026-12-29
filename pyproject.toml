@@ -9,7 +9,7 @@ description = "CUDA image sliders for OnomaAI Illustrious-XL v2.0 Stable"
 requires-python = ">=3.11"
 dependencies = [
   "particle-sliders-vibe[image] @ git+https://github.com/HyperGAN/particle-sliders.git@6a11333fa8a07b7438434d629e99a8b440c41286#subdirectory=packages/particle-sliders-vibe",
-  "anima-particle-sliders @ git+https://github.com/HyperGAN/anima-particle-sliders.git@5d60cf9c23a221fba6ea3ccd4409dfbe7d840910",
+  "anima-particle-sliders @ git+https://github.com/HyperGAN/anima-particle-sliders.git@b9d5871c4659aeaa8ddaac404eef685a46634880",
   "particle-sliders-core @ git+https://github.com/HyperGAN/particle-sliders.git@8648327d94919549e57a06978dad1c800f3995f9#subdirectory=packages/particle-sliders-core",
   "particlegan==0.20.1", "torch>=2.13,<3", "diffusers==0.38.0", "transformers==4.57.6",
   "accelerate>=1.12,<2", "huggingface-hub>=0.34,<1", "Pillow", "safetensors",
